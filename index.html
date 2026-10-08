@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="hu">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#070a1c" />
+    <title>Mouse in Trouble</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+
+    <button id="pauseBtn" class="icon-btn hidden" aria-label="Pause">❚❚</button>
+
+    <div id="touch" class="touch hidden">
+      <div class="touch-left">
+        <button data-touch="left" aria-label="Left">◀</button>
+        <button data-touch="right" aria-label="Right">▶</button>
+      </div>
+      <div class="touch-right">
+        <button data-touch="sneak" class="small" aria-label="Sneak">🐾</button>
+        <button data-touch="hide" class="small" aria-label="Hide">⬇</button>
+        <button data-touch="jump" aria-label="Jump">⤒</button>
+      </div>
+    </div>
+
+    <section id="menu" class="screen">
+      <div class="card">
+        <div class="logo-mouse" aria-hidden="true">🐭</div>
+        <h1 data-i18n="game.title">Mouse in Trouble</h1>
+        <p class="subtitle" data-i18n="game.subtitle"></p>
+        <button class="btn primary" id="playBtn" data-i18n="menu.play">Play</button>
+        <button class="btn" id="howtoBtn" data-i18n="menu.howto">How to play</button>
+        <div class="row">
+          <span data-i18n="menu.language">Language</span>
+          <div class="seg">
+            <button data-lang="hu">HU</button>
+            <button data-lang="en">EN</button>
+          </div>
+        </div>
+        <div class="row">
+          <span data-i18n="menu.sound">Sound</span>
+          <button class="btn small" id="soundBtn"></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="howto" class="screen hidden">
+      <div class="card wide">
+        <h2 data-i18n="howto.title"></h2>
+        <ul class="howto">
+          <li data-i18n="howto.goal"></li>
+          <li data-i18n="howto.move"></li>
+          <li data-i18n="howto.sneak"></li>
+          <li data-i18n="howto.hide"></li>
+          <li data-i18n="howto.click"></li>
+          <li data-i18n="howto.light"></li>
+        </ul>
+        <button class="btn primary" data-back data-i18n="menu.back">Back</button>
+      </div>
+    </section>
+
+    <section id="pause" class="screen hidden">
+      <div class="card">
+        <h2 data-i18n="menu.paused"></h2>
+        <button class="btn primary" id="resumeBtn" data-i18n="menu.resume"></button>
+        <button class="btn" data-restart data-i18n="menu.restart"></button>
+        <button class="btn" data-mainmenu data-i18n="menu.mainMenu"></button>
+      </div>
+    </section>
+
+    <section id="result" class="screen hidden">
+      <div class="card">
+        <div class="logo-mouse" id="resultIcon" aria-hidden="true">🏠</div>
+        <h2 id="resultTitle"></h2>
+        <p id="resultText"></p>
+        <p class="stats" id="resultStats"></p>
+        <button class="btn primary" data-restart data-i18n="menu.restart"></button>
+        <button class="btn" data-mainmenu data-i18n="menu.mainMenu"></button>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
