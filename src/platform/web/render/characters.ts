@@ -482,7 +482,6 @@ export function drawCat(ctx: Ctx, c: Cat, emissive = false): void {
 
   // --- karcsú lábak; átlós párok mozognak együtt
   const shoulder = { x: 18, y: -27 + o };
-  const hip = { x: -19, y: -27 + o };
   const drawFront = (phase: number, col: string, pawCol: string) => {
     const g = gait(phase, stride, lift, moving);
     const foot = { x: 20 + g.x, y: g.y };
@@ -494,20 +493,64 @@ export function drawCat(ctx: Ctx, c: Cat, emissive = false): void {
     ell(ctx, foot.x + 1, foot.y - 1.4, 2.9, 1.7);
     ctx.fill();
   };
-  const drawHind = (phase: number, col: string, pawCol: string) => {
+  const drawHind = (phase: number, near: boolean) => {
     const g = gait(phase, stride, lift, moving);
     const knee = { x: -13 + g.x * 0.3, y: -17 + o };
     const foot = { x: -19 + g.x, y: g.y };
     const hock = ik(knee, foot, 8.5, 9.5, true);
-    ctx.fillStyle = col;
-    capsule(ctx, hip.x, hip.y + 2.5, 5, knee.x, knee.y, 3.4);
+    // comb: izmos, kitöltött ék a fartól a térdig, hátul homorú ívvel a csánkig –
+    // így nincs rés a láb és a test között, amin átlátszana a háttér
+    const thigh = () => {
+      ctx.beginPath();
+      ctx.moveTo(-27.5, -31 + o);
+      ctx.quadraticCurveTo(-12, -32 + o, knee.x + 2.6, knee.y - 1.5);
+      ctx.quadraticCurveTo(knee.x + 2.4, knee.y + 2.2, knee.x, knee.y + 2.6);
+      ctx.quadraticCurveTo((knee.x + hock.x) / 2 + 0.5, (knee.y + hock.y) / 2 + 1.5, hock.x + 1.2, hock.y + 0.5);
+      ctx.lineTo(hock.x - 2, hock.y - 0.5);
+      ctx.quadraticCurveTo(-27.5, -15 + o, -29, -26 + o);
+      ctx.closePath();
+    };
+    ctx.fillStyle = near ? fur : CAT.far;
+    thigh();
+    ctx.fill();
+    if (near) {
+      ctx.save();
+      thigh();
+      ctx.clip();
+      // a comb alja ne legyen krémszínű (a törzs színátmenete a hasnál világosodik)
+      const low = ctx.createLinearGradient(0, -28 + o, 0, -20 + o);
+      low.addColorStop(0, 'rgba(190,118,58,0)');
+      low.addColorStop(1, 'rgba(190,118,58,1)');
+      ctx.fillStyle = low;
+      ctx.fillRect(-32, -28 + o, 26, 32);
+      // a törzs csíkjai folytatódnak, alul vízszintes lábcsíkok
+      ctx.strokeStyle = CAT.stripe;
+      ctx.lineCap = 'round';
+      for (const [x, w] of stripes) {
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        ctx.moveTo(x + 1.5, -38 + o);
+        ctx.quadraticCurveTo(x - 1, -31 + o, x + 0.5, -24 + o);
+        ctx.stroke();
+      }
+      ctx.lineWidth = 1.5;
+      for (const dy of [0, 4]) {
+        ctx.beginPath();
+        ctx.moveTo(-27, -20 + o + dy);
+        ctx.quadraticCurveTo(-20, -18.5 + o + dy, knee.x + 1, knee.y - 1 + dy);
+        ctx.stroke();
+      }
+      furStrokes(ctx, -30, -32 + o, 20, 24, 2.2, Math.PI - 0.2, 'rgba(90,40,10,0.22)', 'rgba(255,225,180,0.2)', 40);
+      ctx.restore();
+    }
+    ctx.fillStyle = near ? CAT.low : CAT.far;
     capsule(ctx, knee.x, knee.y, 3.1, hock.x, hock.y, 2.3);
     capsule(ctx, hock.x, hock.y, 2.2, foot.x, foot.y - 1.4, 2);
-    ctx.fillStyle = pawCol;
+    ctx.fillStyle = near ? CAT.cream : '#c39a74';
     ell(ctx, foot.x + 1, foot.y - 1.4, 2.8, 1.6);
     ctx.fill();
   };
-  drawHind(ph, CAT.far, '#c39a74');
+  drawHind(ph, false);
   drawFront(ph + Math.PI, CAT.far, '#c39a74');
 
   // --- törzs nyakkal együtt, egyetlen körvonal (a fej takarja a nyak tetejét)
@@ -556,12 +599,6 @@ export function drawCat(ctx: Ctx, c: Cat, emissive = false): void {
   ctx.moveTo(-28, -35 + o);
   ctx.bezierCurveTo(-14, -38.5 + o, 8, -37 + o, 22, -35.5 + o);
   ctx.stroke();
-  // comb: klasszikus cirmos örvény
-  ctx.strokeStyle = 'rgba(125,58,18,0.3)';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.arc(-19, -26 + o, 5.5, 0.6, Math.PI * 1.7);
-  ctx.stroke();
   furStrokes(ctx, -30, Math.min(-38 + o, hy - 6), hx + 4, 22 + Math.max(0, -38 + o - (hy - 6)), 2.2, Math.PI - 0.2, 'rgba(90,40,10,0.22)', 'rgba(255,225,180,0.2)');
   // mellkas előle krémszínű
   ctx.fillStyle = 'rgba(241,220,188,0.8)';
@@ -569,11 +606,11 @@ export function drawCat(ctx: Ctx, c: Cat, emissive = false): void {
   ctx.fill();
   ctx.restore();
 
-  drawHind(ph + Math.PI, CAT.mid, CAT.cream);
+  drawHind(ph + Math.PI, true);
   drawFront(ph, CAT.mid, CAT.cream);
 
-  // rögzített comb és lapocka a bunda mintájával: a láb felső vége nem látszik foltként
-  const haunch = (cx: number, cy: number, rx: number, ry: number, rot: number, swirl: boolean) => {
+  // rögzített lapocka a bunda mintájával: a mellső láb felső vége nem látszik foltként
+  const haunch = (cx: number, cy: number, rx: number, ry: number, rot: number) => {
     ctx.save();
     ctx.beginPath();
     ctx.ellipse(cx, cy, rx, ry, rot, 0, TAU);
@@ -589,18 +626,10 @@ export function drawCat(ctx: Ctx, c: Cat, emissive = false): void {
       ctx.quadraticCurveTo(x - 1, -31 + o, x + 0.5, -24 + o);
       ctx.stroke();
     }
-    if (swirl) {
-      ctx.strokeStyle = 'rgba(125,58,18,0.3)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(-19, -26 + o, 5.5, 0.6, Math.PI * 1.7);
-      ctx.stroke();
-    }
     furStrokes(ctx, cx - rx, cy - ry, rx * 2, ry * 2, 2.2, Math.PI - 0.2, 'rgba(90,40,10,0.22)', 'rgba(255,225,180,0.2)', 35);
     ctx.restore();
   };
-  haunch(-19, -26 + o, 8.5, 8, 0.2, true);
-  haunch(19, -27 + o, 5.5, 6.5, -0.1, false);
+  haunch(19, -27 + o, 5.5, 6.5, -0.1);
 
   // --- túloldali fül (a fej mögött)
   const ear = (b1x: number, b1y: number, tx: number, ty: number, b2x: number, b2y: number, col: string, inner: boolean) => {
