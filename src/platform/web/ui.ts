@@ -1,4 +1,5 @@
 // DOM-alapú menük (főmenü, súgó, szünet, eredmény). Csak a webes réteg része.
+import { DIFFICULTIES, type DifficultyId } from '../../core/difficulty';
 import { LANGS, type I18n, type Lang } from '../../core/i18n';
 
 export type Screen = 'menu' | 'howto' | 'pause' | 'result' | null;
@@ -14,6 +15,7 @@ export interface UiHandlers {
   onLang(lang: Lang): void;
   onToggleSound(): void;
   onToggleHints(): void;
+  onDifficulty(d: DifficultyId): void;
 }
 
 export class Ui {
@@ -25,6 +27,12 @@ export class Ui {
     $('resumeBtn').addEventListener('click', h.onResume);
     $('soundBtn').addEventListener('click', h.onToggleSound);
     $('pauseBtn').addEventListener('click', h.onPause);
+    document.querySelectorAll<HTMLElement>('[data-diff]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const d = b.dataset.diff as DifficultyId;
+        if (DIFFICULTIES.includes(d)) h.onDifficulty(d);
+      }),
+    );
     document.querySelectorAll('[data-hints-toggle]').forEach((b) => b.addEventListener('click', h.onToggleHints));
     document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => this.show('menu')));
     document.querySelectorAll('[data-restart]').forEach((b) => b.addEventListener('click', h.onRestart));
@@ -46,26 +54,27 @@ export class Ui {
     $('touch').classList.toggle('hidden', !(visible && touch));
   }
 
-  translate(soundOn: boolean, hintsOn: boolean): void {
+  translate(soundOn: boolean, hintsOn: boolean, diff: DifficultyId): void {
     document.documentElement.lang = this.i18n.lang;
     document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
       el.textContent = this.i18n.t(el.dataset.i18n!);
     });
     document.querySelectorAll<HTMLElement>('[data-lang]').forEach((b) => b.classList.toggle('on', b.dataset.lang === this.i18n.lang));
+    document.querySelectorAll<HTMLElement>('[data-diff]').forEach((b) => b.classList.toggle('on', b.dataset.diff === diff));
     $('soundBtn').textContent = this.i18n.t(soundOn ? 'menu.on' : 'menu.off');
     document.querySelectorAll<HTMLElement>('[data-hints-toggle]').forEach((b) => {
       b.textContent = this.i18n.t(hintsOn ? 'menu.on' : 'menu.off');
     });
   }
 
-  showResult(win: boolean, cheese: number, total: number, time: number): void {
+  showResult(win: boolean, cheese: number, total: number, time: number, diff: DifficultyId): void {
     const t = this.i18n;
     $('resultIcon').textContent = win ? '🏠' : '😿';
     $('resultTitle').textContent = t.t(win ? 'result.win' : 'result.lose');
     $('resultText').textContent = t.t(win ? 'result.winText' : 'result.loseText');
     const mm = Math.floor(time / 60);
     const ss = Math.floor(time % 60).toString().padStart(2, '0');
-    $('resultStats').textContent = `${t.t('result.cheese', { n: cheese, total })} · ${t.t('result.time', { t: `${mm}:${ss}` })}`;
+    $('resultStats').textContent = `${t.t(`diff.${diff}`)} · ${t.t('result.cheese', { n: cheese, total })} · ${t.t('result.time', { t: `${mm}:${ss}` })}`;
     this.show('result');
   }
 }

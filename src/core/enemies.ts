@@ -3,7 +3,6 @@ import { clamp, dist, lineBlocked, normAngle, rectsOverlap } from './math';
 import type { EnemyDef } from './types';
 import type { World } from './world';
 
-export const CAT_VIEW = { range: 380, halfAngle: 0.78 };
 
 export type CatState = 'patrol' | 'idle' | 'suspicious' | 'chase' | 'investigate';
 
@@ -29,7 +28,7 @@ export class Cat {
   anim = 0;
   sees = false;
   /** Visszanézés járőrözés közben (kiszámíthatatlanabb macska). */
-  glanceTimer = 4;
+  glanceTimer = 5;
   glancing = false;
 
   constructor(def: EnemyDef, groundY: number) {
@@ -40,8 +39,8 @@ export class Cat {
   }
 
   get cx(): number { return this.x + this.w / 2; }
-  get eyeX(): number { return this.cx + this.facing * 55; }
-  get eyeY(): number { return this.y - 2; }
+  get eyeX(): number { return this.cx + this.facing * 43; }
+  get eyeY(): number { return this.y + 3; }
 
   /** Látja-e az egeret (kúp + takarás). Távolságot ad vissza, vagy -1-et. */
   canSee(w: World): number {
@@ -50,10 +49,10 @@ export class Cat {
     const dx = p.cx - this.eyeX;
     const dy = p.cy - this.eyeY;
     const d = Math.hypot(dx, dy);
-    if (d > CAT_VIEW.range) return -1;
+    if (d > w.diff.catRange) return -1;
     if (d > 40) {
       const fwd = this.facing > 0 ? 0 : Math.PI;
-      if (Math.abs(normAngle(Math.atan2(dy, dx) - fwd)) > CAT_VIEW.halfAngle) return -1;
+      if (Math.abs(normAngle(Math.atan2(dy, dx) - fwd)) > w.diff.catHalfAngle) return -1;
     }
     if (lineBlocked(this.eyeX, this.eyeY, p.cx, p.cy, w.segs)) return -1;
     return d;
@@ -72,9 +71,9 @@ export class Cat {
 
     // --- Érzékelés: látás ---
     const d = this.canSee(w);
-    this.sees = d >= 0 && (w.visibility > 0.14 || d < 70);
+    this.sees = d >= 0 && (w.visibility > w.diff.catVisThreshold || d < 70);
     if (this.sees) {
-      const gain = d < 70 ? 3.5 : w.visibility * 3.0 * (1.3 - d / CAT_VIEW.range);
+      const gain = (d < 70 ? 3.5 : w.visibility * 2.6 * (1.3 - d / w.diff.catRange)) * w.diff.catDetect;
       this.suspicion = Math.min(1.2, this.suspicion + gain * dt);
       this.lastSeenX = p.cx;
       this.unseen = 0;
@@ -111,12 +110,13 @@ export class Cat {
     let goal = this.cx;
     switch (this.state) {
       case 'patrol':
-        speed = 65;
+        speed = w.diff.catPatrolSpeed;
         goal = this.patrolDir > 0 ? this.maxX : this.minX;
-        this.glanceTimer -= dt;
-        if (this.glanceTimer <= 0) {
+        if (w.diff.catGlance) this.glanceTimer -= dt;
+        if (this.glanceTimer <= 0 && w.diff.catGlance) {
           // hirtelen hátranéz egy pillanatra
-          this.glanceTimer = 3 + w.rand() * 4;
+          const [g0, g1] = w.diff.catGlance;
+          this.glanceTimer = g0 + w.rand() * (g1 - g0);
           this.glancing = true;
           this.state = 'idle';
           this.timer = 1.1 + w.rand() * 0.6;
@@ -143,7 +143,7 @@ export class Cat {
         else if (this.timer > 4 && !this.sees) this.startInvestigate(this.lastSeenX);
         break;
       case 'chase': {
-        speed = 235;
+        speed = w.diff.catChaseSpeed;
         goal = this.lastSeenX;
         if (!this.sees && !p.hidden && Math.abs(p.cx - this.cx) < 120 && !p.dead) this.lastSeenX = p.cx;
         const elevated = p.y + p.h < w.level.groundY - 30;
@@ -218,7 +218,7 @@ export class Dog {
 
   constructor(def: EnemyDef, groundY: number) {
     this.anchor = def.x;
-    this.chain = def.chain ?? 250;
+    this.chain = def.chain ?? 230;
     this.x = def.x - this.w / 2;
     this.y = groundY - this.h;
   }
@@ -239,7 +239,7 @@ export class Dog {
 
     for (const n of w.noises) {
       const nd = dist(n.x, n.y, this.cx, this.y + 30);
-      if (nd < n.r) this.wake += n.amount * (1 - (0.5 * nd) / n.r);
+      if (nd < n.r) this.wake += n.amount * w.diff.dogWake * (1 - (0.5 * nd) / n.r);
     }
 
     const dd = Math.abs(p.cx - this.cx);
@@ -271,7 +271,7 @@ export class Dog {
         if (detect) {
           this.lost = 0;
           goal = clamp(p.cx, lo, hi);
-          speed = 270;
+          speed = w.diff.dogSpeed;
           if (Math.abs(goal - p.cx) > 20 && Math.abs(this.cx - goal) < 8) this.bark(w);
         } else {
           this.lost += dt;

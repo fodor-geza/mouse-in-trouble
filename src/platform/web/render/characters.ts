@@ -356,15 +356,15 @@ function drawPeekingEyes(ctx: Ctx, p: Player, t: number): void {
 
 // ================================================================== MACSKA (cirmos házimacska)
 
-const CAT_S = 1.25;
+const CAT_S = 1.2;
 const CAT = {
-  top: '#e3a061',
-  mid: '#c97f3f',
-  low: '#a9622c',
-  cream: '#f2dcb8',
-  stripe: 'rgba(122,58,20,0.62)',
-  far: '#a8612d',
-  pink: '#e39aa2',
+  top: '#e3a262',
+  mid: '#cc8443',
+  low: '#ad6a31',
+  cream: '#f1dcbc',
+  stripe: 'rgba(130,62,20,0.38)',
+  far: '#a9672f',
+  pink: '#e7a3aa',
 };
 
 interface CatPose { o: number; hx: number; hy: number; open: number; pupil: number; earsBack: boolean; }
@@ -372,59 +372,65 @@ interface CatPose { o: number; hx: number; hy: number; open: number; pupil: numb
 function catPose(c: Cat): CatPose {
   const moving = Math.abs(c.vx) > 1;
   const run = Math.abs(c.vx) > 150;
-  const crouch = c.state === 'suspicious' ? 5 : run ? 2.5 : 0;
-  const bob = moving ? Math.sin(c.anim * (run ? 28 : 14)) * (run ? 1.4 : 0.7) : Math.sin(c.anim * 2) * 0.35;
+  const crouch = c.state === 'suspicious' ? 5 : run ? 2 : 0;
+  const bob = moving ? Math.sin(c.anim * (run ? 28 : 14)) * (run ? 1.2 : 0.5) : Math.sin(c.anim * 2) * 0.3;
   const o = crouch + bob;
-  let hx = 36;
-  let hy = -44 + o;
+  let hx = 31;
+  let hy = -41 + o;
   if (c.state === 'investigate' && !moving) {
-    hx = 38;
-    hy = -26 + o + Math.sin(c.anim * 9) * 1.2; // szimatol a földön
+    hx = 35;
+    hy = -23 + o + Math.sin(c.anim * 9) * 1; // orral a földön szimatol
   } else if (c.state === 'suspicious') {
-    hy -= 1;
-  } else if (run) {
-    hx = 39;
+    hx = 32;
     hy = -40 + o;
+  } else if (run) {
+    hx = 34;
+    hy = -37 + o;
   }
   const blink = Math.sin(c.anim * 0.9 + c.minX) > 0.985 ? 0.1 : 1;
   const chase = c.state === 'chase';
-  return { o, hx, hy, open: blink * (chase ? 0.8 : 1), pupil: chase ? 2.3 : c.state === 'suspicious' ? 1.6 : 0.9, earsBack: chase };
+  return { o, hx, hy, open: blink * (chase ? 0.75 : 1), pupil: chase ? 2.4 : c.state === 'suspicious' ? 1.7 : 0.9, earsBack: chase };
 }
 
 function catEye(ctx: Ctx, pose: CatPose, glow: boolean, color: string): void {
-  const ex = pose.hx + 8;
-  const ey = pose.hy - 3;
+  const ex = pose.hx + 5;
+  const ey = pose.hy - 2.8;
   const op = pose.open;
-  ctx.beginPath();
-  ctx.moveTo(ex - 3.8, ey + 0.3);
-  ctx.quadraticCurveTo(ex - 0.5, ey - 3.6 * op, ex + 3.6, ey - 0.6);
-  ctx.quadraticCurveTo(ex + 0.5, ey + 2.8 * op, ex - 3.8, ey + 0.3);
-  ctx.closePath();
+  const almond = () => {
+    ctx.beginPath();
+    ctx.moveTo(ex - 3.4, ey + 0.4);
+    ctx.quadraticCurveTo(ex - 0.2, ey - 3.4 * op, ex + 3.4, ey - 0.5);
+    ctx.quadraticCurveTo(ex + 0.3, ey + 2.9 * op, ex - 3.4, ey + 0.4);
+    ctx.closePath();
+  };
+  almond();
   if (glow) {
     ctx.shadowColor = color;
-    ctx.shadowBlur = 9;
+    ctx.shadowBlur = 8;
   }
-  const g = ctx.createRadialGradient(ex, ey, 0.3, ex, ey, 3.8);
-  g.addColorStop(0, glow ? '#fffbe0' : '#e4ee86');
-  g.addColorStop(0.5, color);
-  g.addColorStop(1, glow ? color : '#6f8f25');
+  const g = ctx.createRadialGradient(ex, ey, 0.3, ex, ey, 3.6);
+  g.addColorStop(0, glow ? '#fffbe0' : '#e9f08c');
+  g.addColorStop(0.55, color);
+  g.addColorStop(1, glow ? color : '#6c8a24');
   ctx.fillStyle = g;
   ctx.fill();
   ctx.shadowBlur = 0;
   if (op > 0.3) {
+    ctx.save();
+    almond();
+    ctx.clip();
     ctx.fillStyle = '#0a0806';
-    ell(ctx, ex + 0.3, ey - 0.3, pose.pupil, 2.5 * op);
+    ell(ctx, ex + 0.3, ey - 0.2, pose.pupil, 3);
     ctx.fill();
+    ctx.restore();
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ell(ctx, ex + 1.3, ey - 1.3, 0.6, 0.6);
+    ell(ctx, ex + 1.3, ey - 1.2, 0.55, 0.55);
     ctx.fill();
   }
   if (!glow) {
     ctx.strokeStyle = '#2b170c';
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.moveTo(ex - 3.8, ey + 0.3);
-    ctx.quadraticCurveTo(ex - 0.5, ey - 3.6 * op, ex + 3.6, ey - 0.6);
+    ctx.lineWidth = 0.7;
+    almond();
     ctx.stroke();
   }
 }
@@ -435,83 +441,85 @@ export function drawCat(ctx: Ctx, c: Cat, emissive = false): void {
   const moving = Math.abs(c.vx) > 1;
   const run = Math.abs(c.vx) > 150;
   const ph = c.anim * (run ? 14 : 7);
-  const stride = run ? 12 : 6.5;
-  const lift = run ? 7 : 4;
+  const stride = run ? 11 : 6;
+  const lift = run ? 6 : 3.5;
+  const chase = c.state === 'chase';
 
   ctx.save();
   ctx.translate(c.cx, c.y + c.h);
   ctx.scale(c.facing * CAT_S, CAT_S);
 
   if (emissive) {
-    catEye(ctx, pose, true, c.state === 'chase' ? '#ffd23a' : '#b8f05a');
+    catEye(ctx, pose, true, chase ? '#ffd23a' : '#b8f05a');
     ctx.restore();
     return;
   }
 
-  const sh = ctx.createRadialGradient(0, 0, 2, 0, 0, 40);
-  sh.addColorStop(0, 'rgba(0,0,0,0.4)');
+  const sh = ctx.createRadialGradient(0, 0, 2, 0, 0, 36);
+  sh.addColorStop(0, 'rgba(0,0,0,0.38)');
   sh.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = sh;
-  ell(ctx, 2, 0, 40, 3.5);
+  ell(ctx, 0, 0, 36, 3);
   ctx.fill();
 
-  // --- farok
-  const chase = c.state === 'chase';
-  const tail = tailPoints({ x: -29, y: -31 + o }, 18, chase ? 46 : 52, (u) => {
-    if (chase) return Math.PI + 0.9 + u * 0.7 + Math.sin(c.anim * 10) * 0.05;
-    if (c.state === 'suspicious') return Math.PI - 0.15 + Math.sin(c.anim * 9 + u * 3) * 0.35 * u;
-    return Math.PI - 0.45 + u * 1.5 + Math.sin(c.anim * 2.2 + u * 3) * 0.25 * u;
+  // --- farok: lazán lóg, a vége felfelé kunkorodik
+  const tail = tailPoints({ x: -26, y: -30 + o }, 18, chase ? 42 : 50, (u) => {
+    if (chase) return Math.PI + 1.15 + u * 0.45 + Math.sin(c.anim * 10) * 0.04;
+    if (c.state === 'suspicious') return Math.PI - 0.3 + Math.sin(c.anim * 9 + u * 3) * 0.4 * u;
+    return Math.PI - 0.6 + u * 1.35 + Math.sin(c.anim * 2.2 + u * 3) * 0.18 * u;
   });
   for (let i = 0; i < tail.length - 1; i++) {
     const u = i / (tail.length - 1);
-    const r0 = (chase ? 5.2 : 3.4) * (1 - u * 0.45);
-    const r1 = (chase ? 5.2 : 3.4) * (1 - (u + 1 / 18) * 0.45);
-    ctx.fillStyle = u > 0.85 ? '#7a3c16' : Math.floor(i / 2) % 2 ? CAT.mid : '#a35a26';
+    const base = chase ? 4.4 : 2.7;
+    const r0 = base * (1 - u * 0.4);
+    const r1 = base * (1 - (u + 1 / 18) * 0.4);
+    ctx.fillStyle = u > 0.88 ? '#8a4a1e' : Math.floor(i / 3) % 2 ? '#c27a3c' : '#b46b31';
     capsule(ctx, tail[i].x, tail[i].y, r0, tail[i + 1].x, tail[i + 1].y, r1);
   }
 
-  // --- lábak: átlós párok mozognak együtt
-  const hip = { x: -20, y: -26 + o };
-  const shoulder = { x: 19, y: -27 + o };
+  // --- karcsú lábak; átlós párok mozognak együtt
+  const shoulder = { x: 18, y: -27 + o };
+  const hip = { x: -19, y: -27 + o };
   const drawFront = (phase: number, col: string, pawCol: string) => {
     const g = gait(phase, stride, lift, moving);
-    const foot = { x: 21 + g.x, y: g.y };
-    const elbow = ik(shoulder, foot, 13, 15, true);
+    const foot = { x: 20 + g.x, y: g.y };
+    const elbow = ik(shoulder, foot, 12.5, 14, true);
     ctx.fillStyle = col;
-    capsule(ctx, shoulder.x, shoulder.y, 5, elbow.x, elbow.y, 3.4);
-    capsule(ctx, elbow.x, elbow.y, 3.4, foot.x, foot.y - 1.6, 2.6);
+    capsule(ctx, shoulder.x, shoulder.y, 3.8, elbow.x, elbow.y, 2.6);
+    capsule(ctx, elbow.x, elbow.y, 2.5, foot.x, foot.y - 1.4, 2.1);
     ctx.fillStyle = pawCol;
-    ell(ctx, foot.x + 1.4, foot.y - 1.6, 3.6, 2.1);
+    ell(ctx, foot.x + 1, foot.y - 1.4, 2.9, 1.7);
     ctx.fill();
   };
   const drawHind = (phase: number, col: string, pawCol: string) => {
     const g = gait(phase, stride, lift, moving);
-    const knee = { x: -15 + g.x * 0.35, y: -16 + o };
-    const foot = { x: -20 + g.x, y: g.y };
-    const hock = ik(knee, foot, 9, 10, true);
+    const knee = { x: -13 + g.x * 0.3, y: -17 + o };
+    const foot = { x: -19 + g.x, y: g.y };
+    const hock = ik(knee, foot, 8.5, 9.5, true);
     ctx.fillStyle = col;
-    capsule(ctx, hip.x, hip.y, 7.5, knee.x, knee.y, 4.5);
-    capsule(ctx, knee.x, knee.y, 4.2, hock.x, hock.y, 2.9);
-    capsule(ctx, hock.x, hock.y, 2.9, foot.x, foot.y - 1.6, 2.5);
+    capsule(ctx, hip.x, hip.y, 6, knee.x, knee.y, 3.4);
+    capsule(ctx, knee.x, knee.y, 3.1, hock.x, hock.y, 2.3);
+    capsule(ctx, hock.x, hock.y, 2.2, foot.x, foot.y - 1.4, 2);
     ctx.fillStyle = pawCol;
-    ell(ctx, foot.x + 1.2, foot.y - 1.6, 3.4, 2);
+    ell(ctx, foot.x + 1, foot.y - 1.4, 2.8, 1.6);
     ctx.fill();
   };
-  drawHind(ph, CAT.far, '#c9a07a');
-  drawFront(ph + Math.PI, CAT.far, '#c9a07a');
+  drawHind(ph, CAT.far, '#c39a74');
+  drawFront(ph + Math.PI, CAT.far, '#c39a74');
 
-  // --- törzs
+  // --- törzs (karcsú, enyhén lógó has)
   const torso = () => {
     ctx.beginPath();
-    ctx.moveTo(-30, -27 + o);
-    ctx.bezierCurveTo(-33, -37 + o, -16, -42 + o, 2, -40 + o);
-    ctx.bezierCurveTo(14, -39 + o, 24, -38 + o, 28, -31 + o);
-    ctx.bezierCurveTo(31, -24 + o, 25, -17 + o, 16, -17 + o);
-    ctx.bezierCurveTo(4, -16 + o, -12, -15 + o, -22, -18 + o);
-    ctx.bezierCurveTo(-28, -20 + o, -31, -23 + o, -30, -27 + o);
+    ctx.moveTo(-28, -27 + o);
+    ctx.bezierCurveTo(-30, -36 + o, -18, -38 + o, -6, -36.5 + o);
+    ctx.bezierCurveTo(6, -35 + o, 16, -36 + o, 22, -35 + o);
+    ctx.bezierCurveTo(26, -34 + o, 28, -30 + o, 27, -25 + o);
+    ctx.bezierCurveTo(26, -20 + o, 21, -18 + o, 15, -18 + o);
+    ctx.bezierCurveTo(4, -18 + o, -10, -16.5 + o, -18, -19 + o);
+    ctx.bezierCurveTo(-25, -20 + o, -28, -23 + o, -28, -27 + o);
     ctx.closePath();
   };
-  const fur = ctx.createLinearGradient(0, -42 + o, 0, -15 + o);
+  const fur = ctx.createLinearGradient(0, -38 + o, 0, -16 + o);
   fur.addColorStop(0, CAT.top);
   fur.addColorStop(0.5, CAT.mid);
   fur.addColorStop(0.85, CAT.low);
@@ -522,168 +530,161 @@ export function drawCat(ctx: Ctx, c: Cat, emissive = false): void {
   ctx.save();
   torso();
   ctx.clip();
-  // makréla-csíkozás
+  // finom, szabálytalan csíkok – nem érnek le a hasig
   ctx.strokeStyle = CAT.stripe;
   ctx.lineCap = 'round';
-  for (let k = 0; k < 7; k++) {
-    const x = -25 + k * 7.5;
-    ctx.lineWidth = 2.6 - (k % 2) * 0.6;
+  const stripes: [number, number][] = [[-22, 2.4], [-15, 1.8], [-8, 2.2], [-1, 1.6], [6, 2], [12, 1.5]];
+  for (const [x, w] of stripes) {
+    ctx.lineWidth = w;
     ctx.beginPath();
-    ctx.moveTo(x + 2, -42 + o);
-    ctx.bezierCurveTo(x - 1, -34 + o, x + 2, -29 + o, x - 2, -21 + o);
+    ctx.moveTo(x + 1.5, -38 + o);
+    ctx.quadraticCurveTo(x - 1, -31 + o, x + 0.5, -24 + o);
     ctx.stroke();
   }
+  ctx.strokeStyle = 'rgba(120,55,18,0.3)';
   ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(110,50,18,0.5)';
   ctx.beginPath();
-  ctx.moveTo(-30, -38 + o);
-  ctx.bezierCurveTo(-14, -42.5 + o, 10, -42 + o, 26, -37 + o);
+  ctx.moveTo(-28, -35 + o);
+  ctx.bezierCurveTo(-14, -38.5 + o, 8, -37 + o, 22, -35.5 + o);
   ctx.stroke();
-  furStrokes(ctx, -33, -42 + o, 62, 27, 2.6, Math.PI - 0.2, 'rgba(90,40,10,0.28)', 'rgba(255,220,170,0.22)');
-  ctx.fillStyle = 'rgba(242,220,184,0.85)';
-  ell(ctx, 4, -16 + o, 18, 4);
-  ctx.fill();
-  // comb tömege
-  ctx.fillStyle = 'rgba(120,60,20,0.25)';
-  ell(ctx, -20, -27 + o, 10, 9);
+  // comb: klasszikus cirmos örvény
+  ctx.strokeStyle = 'rgba(125,58,18,0.3)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(-19, -26 + o, 5.5, 0.6, Math.PI * 1.7);
+  ctx.stroke();
+  furStrokes(ctx, -30, -38 + o, 58, 22, 2.2, Math.PI - 0.2, 'rgba(90,40,10,0.22)', 'rgba(255,225,180,0.2)');
+  // mellkas előle krémszínű
+  ctx.fillStyle = 'rgba(241,220,188,0.8)';
+  ell(ctx, 25, -22 + o, 4.5, 6, -0.3);
   ctx.fill();
   ctx.restore();
-  ctx.strokeStyle = 'rgba(60,25,8,0.35)';
-  ctx.lineWidth = 0.7;
+  ctx.strokeStyle = 'rgba(60,25,8,0.3)';
+  ctx.lineWidth = 0.6;
   torso();
   ctx.stroke();
 
   drawHind(ph + Math.PI, CAT.mid, CAT.cream);
   drawFront(ph, CAT.mid, CAT.cream);
 
-  // --- nyak
-  ctx.fillStyle = CAT.mid;
-  capsule(ctx, 22, -33 + o, 8.5, hx - 5, hy + 2, 7.5);
-  ctx.fillStyle = 'rgba(242,220,184,0.8)';
-  capsule(ctx, 26, -24 + o, 4, hx + 2, hy + 7, 4);
+  // --- nyak (a törzzsel azonos színátmenet, így varratmentes)
+  ctx.fillStyle = fur;
+  capsule(ctx, 20, -31 + o, 7, hx - 3, hy + 1, 7);
 
-  // --- túloldali fül
-  const ear = (bx1: number, by1: number, tipx: number, tipy: number, bx2: number, by2: number, col: string, inner: boolean) => {
+  // --- túloldali fül (a fej mögött)
+  const ear = (b1x: number, b1y: number, tx: number, ty: number, b2x: number, b2y: number, col: string, inner: boolean) => {
     ctx.fillStyle = col;
     ctx.beginPath();
-    ctx.moveTo(bx1, by1);
-    ctx.quadraticCurveTo((bx1 + tipx) / 2 - 1, (by1 + tipy) / 2, tipx, tipy);
-    ctx.quadraticCurveTo((bx2 + tipx) / 2 + 1, (by2 + tipy) / 2, bx2, by2);
+    ctx.moveTo(b1x, b1y);
+    ctx.quadraticCurveTo((b1x + tx) / 2 - 0.8, (b1y + ty) / 2, tx, ty);
+    ctx.quadraticCurveTo((b2x + tx) / 2 + 0.8, (b2y + ty) / 2, b2x, b2y);
     ctx.closePath();
     ctx.fill();
     if (inner) {
       ctx.fillStyle = CAT.pink;
       ctx.beginPath();
-      ctx.moveTo(bx1 + 1.5, by1 - 0.5);
-      ctx.lineTo(tipx + 0.6, tipy + 3);
-      ctx.lineTo(bx2 - 1.5, by2 - 0.5);
+      ctx.moveTo(b1x + 1.6, b1y - 0.6);
+      ctx.quadraticCurveTo((b1x + tx) / 2 + 0.6, (b1y + ty) / 2 + 0.6, tx + 0.4, ty + 3);
+      ctx.quadraticCurveTo((b2x + tx) / 2 - 0.2, (b2y + ty) / 2 + 0.6, b2x - 1.4, b2y - 0.4);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,245,230,0.75)';
-      ctx.lineWidth = 0.5;
+      ctx.strokeStyle = 'rgba(255,248,235,0.7)';
+      ctx.lineWidth = 0.45;
       for (let k = 0; k < 3; k++) {
         ctx.beginPath();
-        ctx.moveTo((bx1 + bx2) / 2 + k - 1, (by1 + by2) / 2);
-        ctx.lineTo(tipx + k * 0.6, tipy + 4 + k);
+        ctx.moveTo((b1x + b2x) / 2 + k - 1, (b1y + b2y) / 2 - 0.5);
+        ctx.lineTo(tx + 0.3 + k * 0.5, ty + 4 + k);
         ctx.stroke();
       }
     }
   };
-  if (pose.earsBack) ear(hx + 1, hy - 10, hx - 8, hy - 15, hx + 7, hy - 9, '#a35a26', false);
-  else ear(hx + 1, hy - 11, hx + 6.5, hy - 23, hx + 9, hy - 8.5, '#a35a26', false);
+  if (pose.earsBack) ear(hx + 1, hy - 10, hx - 6, hy - 14, hx + 7, hy - 8, '#a55f28', false);
+  else ear(hx + 1, hy - 10.5, hx + 5.5, hy - 18.5, hx + 7.5, hy - 7.5, '#a55f28', false);
 
-  // --- fej
+  // --- fej: kerek koponya, rövid pofa
   const head = () => {
     ctx.beginPath();
-    ctx.moveTo(hx - 11, hy + 1);
-    ctx.bezierCurveTo(hx - 12, hy - 9, hx - 3, hy - 13, hx + 5, hy - 11);
-    ctx.bezierCurveTo(hx + 10, hy - 10, hx + 13, hy - 6, hx + 15, hy - 2);
-    ctx.bezierCurveTo(hx + 17.5, hy, hx + 18, hy + 2.5, hx + 17, hy + 4);
-    ctx.bezierCurveTo(hx + 15, hy + 7, hx + 11, hy + 9, hx + 6, hy + 9);
-    ctx.bezierCurveTo(hx - 1, hy + 10, hx - 9, hy + 8, hx - 11, hy + 1);
+    ctx.moveTo(hx - 9, hy + 5);
+    ctx.bezierCurveTo(hx - 12, hy - 1, hx - 9, hy - 10, hx - 1, hy - 10.5);
+    ctx.bezierCurveTo(hx + 5, hy - 11, hx + 8, hy - 7, hx + 9.5, hy - 4);
+    ctx.bezierCurveTo(hx + 11, hy - 2, hx + 12.5, hy - 1, hx + 12.5, hy + 1);
+    ctx.bezierCurveTo(hx + 12.5, hy + 3, hx + 11, hy + 4.5, hx + 9.5, hy + 5);
+    ctx.bezierCurveTo(hx + 8, hy + 7.5, hx + 4, hy + 8.5, hx, hy + 8);
+    ctx.bezierCurveTo(hx - 4, hy + 8, hx - 8, hy + 7, hx - 9, hy + 5);
     ctx.closePath();
   };
-  const hg = ctx.createLinearGradient(0, hy - 13, 0, hy + 10);
+  const hg = ctx.createLinearGradient(0, hy - 11, 0, hy + 8);
   hg.addColorStop(0, CAT.top);
-  hg.addColorStop(0.6, CAT.mid);
-  hg.addColorStop(1, '#b86d33');
+  hg.addColorStop(0.65, CAT.mid);
+  hg.addColorStop(1, '#bb7536');
   ctx.fillStyle = hg;
   head();
   ctx.fill();
   ctx.save();
   head();
   ctx.clip();
-  furStrokes(ctx, hx - 12, hy - 13, 30, 23, 1.8, Math.PI - 0.1, 'rgba(90,40,10,0.25)', 'rgba(255,225,180,0.25)', 70);
-  // homlok "M" és arccsíkok
-  ctx.strokeStyle = CAT.stripe;
-  ctx.lineWidth = 1.4;
+  furStrokes(ctx, hx - 12, hy - 11, 25, 20, 1.5, Math.PI - 0.1, 'rgba(90,40,10,0.22)', 'rgba(255,228,185,0.22)', 60);
+  ctx.strokeStyle = 'rgba(125,58,18,0.45)';
+  ctx.lineWidth = 1.1;
   ctx.beginPath();
-  ctx.moveTo(hx - 2, hy - 12); ctx.lineTo(hx, hy - 6);
-  ctx.moveTo(hx + 2.5, hy - 12); ctx.lineTo(hx + 3, hy - 6.5);
-  ctx.moveTo(hx + 5, hy - 11); ctx.lineTo(hx + 5.5, hy - 7);
-  ctx.moveTo(hx - 9, hy - 1); ctx.quadraticCurveTo(hx - 3, hy - 2, hx + 2, hy + 1);
-  ctx.moveTo(hx - 9, hy + 3); ctx.quadraticCurveTo(hx - 3, hy + 2, hx + 2, hy + 4);
+  ctx.moveTo(hx - 2.5, hy - 10.5); ctx.lineTo(hx - 1.5, hy - 6.5);
+  ctx.moveTo(hx + 0.8, hy - 10.8); ctx.lineTo(hx + 1.2, hy - 7);
+  ctx.moveTo(hx + 3.8, hy - 10); ctx.lineTo(hx + 3.6, hy - 7.2);
+  ctx.moveTo(hx + 1, hy - 0.5); ctx.quadraticCurveTo(hx - 3, hy - 0.5, hx - 8, hy + 1.5);
   ctx.stroke();
   // fehér pofa és áll
   ctx.fillStyle = CAT.cream;
-  ell(ctx, hx + 12.5, hy + 4.2, 6, 4.2);
+  ell(ctx, hx + 8.8, hy + 3.8, 4.4, 2.8);
   ctx.fill();
-  ell(ctx, hx + 7, hy + 8, 6, 2.6);
+  ell(ctx, hx + 4, hy + 7, 4.2, 1.8);
   ctx.fill();
   ctx.restore();
-  ctx.strokeStyle = 'rgba(60,25,8,0.35)';
-  ctx.lineWidth = 0.6;
+  ctx.strokeStyle = 'rgba(60,25,8,0.3)';
+  ctx.lineWidth = 0.55;
   head();
   ctx.stroke();
 
   // --- közeli fül
-  if (pose.earsBack) ear(hx - 5, hy - 9, hx - 15, hy - 12, hx + 2, hy - 11, CAT.mid, true);
-  else ear(hx - 6, hy - 9, hx - 4, hy - 24, hx + 3, hy - 11.5, CAT.mid, true);
+  if (pose.earsBack) ear(hx - 6, hy - 7, hx - 13, hy - 11, hx + 1, hy - 10, CAT.mid, true);
+  else ear(hx - 6.5, hy - 7.5, hx - 3.5, hy - 19, hx + 1.5, hy - 10.3, CAT.mid, true);
 
   // --- szem, orr, száj, bajusz
-  catEye(ctx, pose, false, '#a8c83e');
-  ctx.fillStyle = '#d97a88';
+  catEye(ctx, pose, false, '#a6c63c');
+  ctx.fillStyle = '#d98a95';
   ctx.beginPath();
-  ctx.moveTo(hx + 15.5, hy + 0.2);
-  ctx.lineTo(hx + 18, hy + 0.6);
-  ctx.lineTo(hx + 16.8, hy + 2.6);
+  ctx.moveTo(hx + 10.6, hy - 0.4);
+  ctx.lineTo(hx + 12.6, hy + 0.2);
+  ctx.lineTo(hx + 11.4, hy + 1.8);
   ctx.closePath();
   ctx.fill();
   ctx.strokeStyle = '#5a2a18';
-  ctx.lineWidth = 0.7;
+  ctx.lineWidth = 0.55;
   ctx.beginPath();
-  ctx.moveTo(hx + 16.8, hy + 2.6);
-  ctx.lineTo(hx + 16.4, hy + 4.4);
-  ctx.quadraticCurveTo(hx + 14, hy + 6, hx + 12, hy + 5);
+  ctx.moveTo(hx + 11.4, hy + 1.8);
+  ctx.lineTo(hx + 11.1, hy + 3);
+  ctx.quadraticCurveTo(hx + 10, hy + 4.4, hx + 8.4, hy + 4);
   ctx.stroke();
   if (chase) {
-    // nyitott száj fogakkal – fújtat
     ctx.fillStyle = '#4a1418';
     ctx.beginPath();
-    ctx.moveTo(hx + 16.2, hy + 4.4);
-    ctx.quadraticCurveTo(hx + 14, hy + 11, hx + 7, hy + 9);
-    ctx.lineTo(hx + 9, hy + 5);
+    ctx.moveTo(hx + 11.1, hy + 3);
+    ctx.quadraticCurveTo(hx + 10, hy + 8.5, hx + 5, hy + 7);
+    ctx.lineTo(hx + 7, hy + 4.2);
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = '#fff';
     ctx.beginPath();
-    ctx.moveTo(hx + 14.5, hy + 4.6); ctx.lineTo(hx + 14, hy + 7.6); ctx.lineTo(hx + 13.2, hy + 4.8);
-    ctx.moveTo(hx + 11.5, hy + 8.6); ctx.lineTo(hx + 11, hy + 6.2); ctx.lineTo(hx + 10.2, hy + 8.4);
+    ctx.moveTo(hx + 10.2, hy + 3.4); ctx.lineTo(hx + 9.8, hy + 5.6); ctx.lineTo(hx + 9.2, hy + 3.6);
     ctx.fill();
   }
-  ctx.fillStyle = 'rgba(90,40,20,0.6)';
-  for (const [dx, dy] of [[12, 3.2], [13.5, 4.6], [11, 4.8]]) {
-    ell(ctx, hx + dx, hy + dy, 0.35, 0.35);
-    ctx.fill();
-  }
-  ctx.strokeStyle = 'rgba(255,255,250,0.75)';
-  ctx.lineWidth = 0.4;
+  ctx.strokeStyle = 'rgba(255,255,250,0.7)';
+  ctx.lineWidth = 0.35;
   const wig = Math.sin(c.anim * 3) * 0.04;
   for (let k = 0; k < 4; k++) {
-    const a = -0.22 + k * 0.14 + wig;
+    const a = -0.12 + k * 0.12 + wig;
     ctx.beginPath();
-    ctx.moveTo(hx + 13, hy + 4);
-    ctx.quadraticCurveTo(hx + 13 + Math.cos(a) * 11, hy + 4 + Math.sin(a) * 11 - 1, hx + 13 + Math.cos(a) * 22, hy + 4 + Math.sin(a) * 22 + 1.5);
+    ctx.moveTo(hx + 9.5, hy + 3);
+    ctx.quadraticCurveTo(hx + 9.5 + Math.cos(a) * 8, hy + 3 + Math.sin(a) * 8 - 0.6, hx + 9.5 + Math.cos(a) * 17, hy + 3 + Math.sin(a) * 17 + 1.6);
     ctx.stroke();
   }
 

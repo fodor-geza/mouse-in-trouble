@@ -1,6 +1,5 @@
 // Canvas renderer: jelenet → sötétség-réteg fényekkel kivágva → világító (emissive) réteg → HUD.
 import type { GameEvent } from '../../../core/events';
-import { CAT_VIEW } from '../../../core/enemies';
 import type { I18n } from '../../../core/i18n';
 import { computeLightPolygon, type Light } from '../../../core/lighting';
 import type { Vec } from '../../../core/math';
@@ -138,7 +137,9 @@ export class Renderer {
   }
 
   private toast(text: string, x: number, y: number, life = 1.4): void {
-    this.toasts.push({ text, x, y, t: 0, life });
+    // egyszerre látható feliratok egymás fölé kerülnek, nem fedik egymást
+    const stacked = this.toasts.filter((t) => Math.abs(t.x - x) < 200 && t.t < t.life * 0.8).length;
+    this.toasts.push({ text, x, y: y - stacked * 24, t: 0, life });
   }
 
   // ------------------------------------------------------------ fő rajzolás
@@ -203,6 +204,7 @@ export class Renderer {
     for (const r of world.roads) {
       drawTrafficLight(ctx, r.def.x + r.def.w + 30, g, r.stopTimer > 0, true);
       if (r.warn > 0) this.drawCarWarning(r.def.x + r.def.w, g, r.warn);
+      if (r.stopTimer > 0) this.drawCrossCountdown(world, r.def.id, r.def.x + r.def.w + 30, g, r.stopTimer, t);
     }
     this.drawHomeGlow(world, t);
     for (const c of world.cars) {
@@ -332,6 +334,33 @@ export class Renderer {
     ctx.fill();
   }
 
+  /** Hátralévő gyalogos-zöld: szám a lámpán és a gombnál, a vége előtt villog. */
+  private drawCrossCountdown(world: World, roadId: string, lightX: number, g: number, left: number, t: number): void {
+    const ctx = this.ctx;
+    const n = Math.ceil(left);
+    const urgent = left < 2.5;
+    if (urgent && Math.sin(t * 18) < 0) return;
+    const spots = [{ x: lightX, y: g - 250 }];
+    const btn = world.interactables.find((i) => i.kind === 'crossButton' && i.def.target === roadId);
+    if (btn) spots.push({ x: btn.x + btn.w / 2, y: btn.y - 30 });
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 20px Fredoka, system-ui, sans-serif';
+    for (const s of spots) {
+      ctx.fillStyle = 'rgba(10,14,30,0.8)';
+      ctx.beginPath();
+      ctx.roundRect(s.x - 17, s.y - 14, 34, 28, 7);
+      ctx.fill();
+      ctx.fillStyle = urgent ? '#ffcc00' : '#34c759';
+      ctx.shadowColor = ctx.fillStyle;
+      ctx.shadowBlur = 8;
+      ctx.fillText(String(n), s.x, s.y + 1);
+      ctx.shadowBlur = 0;
+    }
+    ctx.restore();
+  }
+
   private drawCarWarning(x: number, g: number, k: number): void {
     const ctx = this.ctx;
     const grad = ctx.createRadialGradient(x + 40, g - 30, 4, x + 40, g - 30, 120);
@@ -345,13 +374,13 @@ export class Renderer {
     const ctx = this.ctx;
     for (const c of world.cats) {
       const fake: Light = {
-        id: 'cone', kind: 'car', x: c.eyeX, y: c.eyeY, radius: CAT_VIEW.range,
-        dir: c.facing > 0 ? 0 : Math.PI, spread: CAT_VIEW.halfAngle * 2, intensity: 1, color: '#fff', on: true, flicker: false, power: 1,
+        id: 'cone', kind: 'car', x: c.eyeX, y: c.eyeY, radius: world.diff.catRange,
+        dir: c.facing > 0 ? 0 : Math.PI, spread: world.diff.catHalfAngle * 2, intensity: 1, color: '#fff', on: true, flicker: false, power: 1,
       };
       const poly = computeLightPolygon(fake, world.segs);
       const alarm = Math.min(1, c.suspicion);
       const col = c.state === 'chase' ? '255,70,50' : `255,${Math.round(230 - 150 * alarm)},${Math.round(120 - 80 * alarm)}`;
-      const grad = ctx.createRadialGradient(c.eyeX, c.eyeY, 0, c.eyeX, c.eyeY, CAT_VIEW.range);
+      const grad = ctx.createRadialGradient(c.eyeX, c.eyeY, 0, c.eyeX, c.eyeY, world.diff.catRange);
       grad.addColorStop(0, `rgba(${col},${0.16 + alarm * 0.1})`);
       grad.addColorStop(1, `rgba(${col},0)`);
       ctx.fillStyle = grad;

@@ -1,4 +1,5 @@
 // Webes játékkeret: fix időlépéses ciklus, állapotgép (menü/játék/szünet/eredmény), összekötés.
+import { DIFFICULTIES, DIFFICULTY, type DifficultyId } from '../../core/difficulty';
 import { I18n, LANGS, type Lang } from '../../core/i18n';
 import { emptyInput } from '../../core/input';
 import { World } from '../../core/world';
@@ -24,6 +25,7 @@ export class App {
   private last = 0;
   private endTimer = 0;
   private hints = true;
+  private difficulty: DifficultyId = 'normal';
   private readonly isTouch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -32,6 +34,8 @@ export class App {
     this.i18n = new I18n(DICTS, lang);
     this.audio.enabled = webStorage.get('sound') !== 'off';
     this.hints = webStorage.get('hints') !== 'off';
+    const sd = webStorage.get('difficulty') as DifficultyId | null;
+    if (sd && DIFFICULTIES.includes(sd)) this.difficulty = sd;
 
     this.renderer = new Renderer(canvas);
     this.input = new WebInput(canvas, (x, y) => this.renderer.toLogical(x, y));
@@ -55,6 +59,11 @@ export class App {
         this.refreshUi();
       },
       onToggleHints: () => this.toggleHints(),
+      onDifficulty: (d) => {
+        this.difficulty = d;
+        webStorage.set('difficulty', d);
+        this.refreshUi();
+      },
     });
 
     this.world = new World(LEVELS[0]);
@@ -79,7 +88,7 @@ export class App {
   private newGame(): void {
     (document.activeElement as HTMLElement | null)?.blur();
     this.audio.unlock();
-    this.world = new World(LEVELS[0], Date.now() & 0xffff);
+    this.world = new World(LEVELS[0], DIFFICULTY[this.difficulty], Date.now() & 0xffff);
     this.renderer.prepare(this.world, this.i18n);
     this.renderer.reset();
     this.input.clear();
@@ -116,7 +125,7 @@ export class App {
   }
 
   private refreshUi(): void {
-    this.ui.translate(this.audio.enabled, this.hints);
+    this.ui.translate(this.audio.enabled, this.hints, this.difficulty);
   }
 
   private toggleHints(): void {
@@ -153,7 +162,7 @@ export class App {
         if (this.endTimer > 1.3) {
           this.mode = 'result';
           this.ui.setInGameControls(false, this.isTouch);
-          this.ui.showResult(this.world.status === 'won', this.world.cheese, this.world.totalCheese, this.world.time);
+          this.ui.showResult(this.world.status === 'won', this.world.cheese, this.world.totalCheese, this.world.time, this.difficulty);
         }
       }
     } else if (this.mode === 'menu') {

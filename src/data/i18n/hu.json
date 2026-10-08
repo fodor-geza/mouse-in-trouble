@@ -30,7 +30,7 @@
   "hint.switch": "A villanydoboz (E vagy kattintás) lekapcsolja a lámpát – sötétben könnyebb elosonni.",
   "hint.cat": "A macska előre néz, de néha hirtelen hátrafordul! Lopakodj (Shift), vagy bújj el a dobozban.",
   "hint.puddle": "Pocsolya! Ha átrohansz rajta, csobban és messzire hallatszik. Ugord át vagy lopakodj.",
-  "hint.button": "Ugorj fel a szemetesre és nyomd meg a gyalogos gombot (E) – rövid időre megállnak az autók.",
+  "hint.button": "Ugorj fel a szemetesre és nyomd meg a gyalogos gombot (E) – a lámpa mutatja, meddig állnak az autók.",
   "hint.drain": "Az autók elől a csatornarácsokba bújhatsz (↓ vagy kattintás).",
   "hint.dog": "Egy alvó kutya! Ne rohanj, ne ugrálj mellette – lopakodj, vagy menj a kerítés tetején.",
   "hint.shadow": "A pad alatti árnyékban szinte láthatatlan vagy. Várd ki, amíg a macska elfordul!",
@@ -58,5 +58,9 @@
   "bg.dog": "BUNDI",
   "menu.hints": "Tippek",
   "toast.nothingToUse": "Nincs a közelben használható tárgy.",
-  "howto.tips": "A segítő feliratok a menüben vagy játék közben a H billentyűvel kapcsolhatók ki/be."
+  "howto.tips": "A segítő feliratok a menüben vagy játék közben a H billentyűvel kapcsolhatók ki/be.",
+  "menu.difficulty": "Nehézség",
+  "diff.easy": "Könnyű",
+  "diff.normal": "Normál",
+  "diff.hard": "Nehéz"
 }

@@ -30,7 +30,7 @@
   "hint.switch": "The fuse box (E or click) turns off the lamp – darkness helps you slip by.",
   "hint.cat": "The cat looks ahead, but sometimes turns around suddenly! Sneak (Shift) or hide in the box.",
   "hint.puddle": "A puddle! Running through it splashes loudly. Jump over or sneak.",
-  "hint.button": "Jump onto the trash can and press the crossing button (E) – the cars stop for a short while.",
+  "hint.button": "Jump onto the trash can and press the crossing button (E) – the light shows how long the cars will wait.",
   "hint.drain": "Hide from cars in the drain grates (↓ or click).",
   "hint.dog": "A sleeping dog! Don't run or jump near it – sneak, or walk along the fence top.",
   "hint.shadow": "In the shadow under the bench you're nearly invisible. Wait until the cat turns away!",
@@ -58,5 +58,9 @@
   "bg.dog": "BRUNO",
   "menu.hints": "Hints",
   "toast.nothingToUse": "Nothing to use nearby.",
-  "howto.tips": "Hint captions can be turned on/off in the menu or with the H key during play."
+  "howto.tips": "Hint captions can be turned on/off in the menu or with the H key during play.",
+  "menu.difficulty": "Difficulty",
+  "diff.easy": "Easy",
+  "diff.normal": "Normal",
+  "diff.hard": "Hard"
 }

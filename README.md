@@ -38,7 +38,10 @@ npm run preview    # a build kipróbálása
 - **Autók**: a gyalogos gombbal 8 másodpercre megállíthatók, vagy el lehet bújni a csatornarácsokban
   (ügyes ugrással át is lehet ugrani őket).
 - **Point & click**: a konzervvel elcsalható a macska, a villanydobozzal lekapcsolható a lámpa.
-- 8 sajt, 3 élet, ellenőrzőpontok.
+- 8 sajt, ellenőrzőpontok.
+- **Nehézség** (főmenü): Könnyű / Normál / Nehéz – életek, macskák látása és sebessége
+  (Nehézen váratlanul hátranéznek), kutya érzékenysége, autók sűrűsége, gyalogos-zöld hossza
+  és a zaj. Minden érték egy helyen: `src/core/difficulty.ts`.
 
 ## Architektúra (Android-portra felkészítve)
 

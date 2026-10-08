@@ -1,5 +1,6 @@
 // A játékvilág állapota és szimulációja. Nem használ DOM-ot – a renderer csak olvassa.
 import { Camera } from './camera';
+import { DIFFICULTY, type Difficulty } from './difficulty';
 import { Cat, Dog } from './enemies';
 import type { CaughtBy, GameEvent } from './events';
 import type { InputState } from './input';
@@ -32,7 +33,7 @@ export interface Interactable extends Body {
   rot: number;
 }
 
-export interface RoadState { def: RoadDef; timer: number; stopTimer: number; warn: number; }
+export interface RoadState { def: RoadDef; timer: number; stopTimer: number; stopTotal: number; warn: number; }
 
 export interface Car {
   x: number;
@@ -77,7 +78,7 @@ export class World {
   private nextNoises: Noise[] = [];
   events: GameEvent[] = [];
 
-  lives = 3;
+  lives: number;
   cheese = 0;
   readonly totalCheese: number;
   time = 0;
@@ -89,8 +90,12 @@ export class World {
   readonly rand: () => number;
   private splashCd = 0;
 
-  constructor(level: LevelDef, seed = 1234) {
+  readonly diff: Difficulty;
+
+  constructor(level: LevelDef, diff: Difficulty = DIFFICULTY.normal, seed = 1234) {
     this.level = level;
+    this.diff = diff;
+    this.lives = diff.lives;
     this.rand = mulberry32(seed);
     this.solids = level.solids;
     this.segs = level.solids.filter((s) => s.occluder).flatMap((s) => rectSegments(s));
@@ -102,7 +107,7 @@ export class World {
       const [w, h] = INTERACT_SIZE[d.kind];
       return { def: d, id: d.id, kind: d.kind, x: d.x, y: d.y, w, h, vx: 0, vy: 0, onGround: true, used: false, falling: false, rot: 0 };
     });
-    this.roads = level.roads.map((def) => ({ def, timer: 1, stopTimer: 0, warn: 0 }));
+    this.roads = level.roads.map((def) => ({ def, timer: 1, stopTimer: 0, stopTotal: 0, warn: 0 }));
     this.checkpoint = level.spawn.x;
     this.player = new Player(level.spawn.x, level.spawn.y);
     this.spawnEnemies();
@@ -328,7 +333,8 @@ export class World {
       case 'crossButton': {
         const road = this.roads.find((r) => r.def.id === it.def.target);
         if (road) {
-          road.stopTimer = 6;
+          road.stopTimer = this.diff.crossTime;
+          road.stopTotal = this.diff.crossTime;
           this.emit({ type: 'button' });
         }
         break;
@@ -430,7 +436,7 @@ export class World {
     if (!p.onGround) p.airTime += dt;
     if (landed) {
       if (p.airTime > 0.3) {
-        this.addNoise(p.cx, p.y + p.h, p.sneaking ? 90 : 240, 0.7, true);
+        this.addNoise(p.cx, p.y + p.h, (p.sneaking ? 90 : 240) * this.diff.noise, 0.7, true);
         this.emit({ type: 'land' });
       }
       p.airTime = 0;
@@ -440,8 +446,9 @@ export class World {
     const moving = p.onGround && Math.abs(p.vx) > 30;
     if (moving) {
       p.walkPhase += dt * Math.abs(p.vx) * 0.09;
-      if (p.sneaking) this.addNoise(p.cx, p.cy, 65, 0.26 * dt, false);
-      else this.addNoise(p.cx, p.cy, 250, 1.2 * dt, false);
+      const nm = this.diff.noise;
+      if (p.sneaking) this.addNoise(p.cx, p.cy, 65 * nm, 0.26 * nm * dt, false);
+      else this.addNoise(p.cx, p.cy, 250 * nm, 1.2 * nm * dt, false);
     }
     p.noise = moving ? (p.sneaking ? 0.2 : 0.75) : 0;
 
@@ -496,7 +503,11 @@ export class World {
   private updateRoads(dt: number): void {
     const g = this.level.groundY;
     for (const r of this.roads) {
-      if (r.stopTimer > 0) r.stopTimer -= dt;
+      if (r.stopTimer > 0) {
+        r.stopTimer -= dt;
+        // zöld után türelmi idő, mielőtt az első autó elindul (a figyelmeztető fénnyel együtt)
+        if (r.stopTimer <= 0) r.timer = Math.max(r.timer, this.diff.crossGrace + 0.9);
+      }
       r.timer -= dt;
       r.warn = r.stopTimer <= 0 && r.timer < 0.9 ? 1 - r.timer / 0.9 : 0;
       if (r.timer <= 0) {
@@ -508,7 +519,7 @@ export class World {
             y: g - 60,
             w: 170,
             h: 60,
-            vx: -r.def.speed,
+            vx: -r.def.speed * this.diff.carSpeed,
             color: CAR_COLORS[Math.floor(this.rand() * CAR_COLORS.length)],
             wheel: 0,
             honked: false,
@@ -519,7 +530,7 @@ export class World {
             },
           };
           this.cars.push(car);
-          r.timer = r.def.interval * (0.75 + this.rand() * 0.5);
+          r.timer = r.def.interval * this.diff.carInterval * (0.75 + this.rand() * 0.5);
           this.emit({ type: 'carSpawn' });
         }
       }
