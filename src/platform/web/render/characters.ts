@@ -488,7 +488,7 @@ export function drawCat(ctx: Ctx, c: Cat, emissive = false): void {
     const foot = { x: 20 + g.x, y: g.y };
     const elbow = ik(shoulder, foot, 12.5, 14, true);
     ctx.fillStyle = col;
-    capsule(ctx, shoulder.x, shoulder.y, 3.8, elbow.x, elbow.y, 2.6);
+    capsule(ctx, shoulder.x, shoulder.y + 1.5, 3.4, elbow.x, elbow.y, 2.6);
     capsule(ctx, elbow.x, elbow.y, 2.5, foot.x, foot.y - 1.4, 2.1);
     ctx.fillStyle = pawCol;
     ell(ctx, foot.x + 1, foot.y - 1.4, 2.9, 1.7);
@@ -500,7 +500,7 @@ export function drawCat(ctx: Ctx, c: Cat, emissive = false): void {
     const foot = { x: -19 + g.x, y: g.y };
     const hock = ik(knee, foot, 8.5, 9.5, true);
     ctx.fillStyle = col;
-    capsule(ctx, hip.x, hip.y, 6, knee.x, knee.y, 3.4);
+    capsule(ctx, hip.x, hip.y + 2.5, 5, knee.x, knee.y, 3.4);
     capsule(ctx, knee.x, knee.y, 3.1, hock.x, hock.y, 2.3);
     capsule(ctx, hock.x, hock.y, 2.2, foot.x, foot.y - 1.4, 2);
     ctx.fillStyle = pawCol;
@@ -571,6 +571,36 @@ export function drawCat(ctx: Ctx, c: Cat, emissive = false): void {
 
   drawHind(ph + Math.PI, CAT.mid, CAT.cream);
   drawFront(ph, CAT.mid, CAT.cream);
+
+  // rögzített comb és lapocka a bunda mintájával: a láb felső vége nem látszik foltként
+  const haunch = (cx: number, cy: number, rx: number, ry: number, rot: number, swirl: boolean) => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, rot, 0, TAU);
+    ctx.fillStyle = fur;
+    ctx.fill();
+    ctx.clip();
+    ctx.strokeStyle = CAT.stripe;
+    ctx.lineCap = 'round';
+    for (const [x, w] of stripes) {
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(x + 1.5, -38 + o);
+      ctx.quadraticCurveTo(x - 1, -31 + o, x + 0.5, -24 + o);
+      ctx.stroke();
+    }
+    if (swirl) {
+      ctx.strokeStyle = 'rgba(125,58,18,0.3)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(-19, -26 + o, 5.5, 0.6, Math.PI * 1.7);
+      ctx.stroke();
+    }
+    furStrokes(ctx, cx - rx, cy - ry, rx * 2, ry * 2, 2.2, Math.PI - 0.2, 'rgba(90,40,10,0.22)', 'rgba(255,225,180,0.2)', 35);
+    ctx.restore();
+  };
+  haunch(-19, -26 + o, 8.5, 8, 0.2, true);
+  haunch(19, -27 + o, 5.5, 6.5, -0.1, false);
 
   // --- túloldali fül (a fej mögött)
   const ear = (b1x: number, b1y: number, tx: number, ty: number, b2x: number, b2y: number, col: string, inner: boolean) => {
@@ -948,7 +978,7 @@ function dogTail(ctx: Ctx, base: P, angleAt: (u: number) => number, len: number)
     const nx = -(b.y - a.y) / dl;
     const ny = (b.x - a.x) / dl;
     const u = i / (n - 1);
-    const w = 3 * (1 - u) + 1.3 + Math.sin(u * Math.PI) * 1.9; // tövénél vastag, középen bozontos, hegyes vég
+    const w = 2.6 * (1 - u) + 1 + Math.sin(u * Math.PI) * 1.1; // tövénél vastagabb, enyhén bozontos, hegyes vég
     L.push({ x: pts[i].x + nx * w, y: pts[i].y + ny * w });
     R.push({ x: pts[i].x - nx * w, y: pts[i].y - ny * w });
   }
@@ -971,36 +1001,14 @@ function dogTail(ctx: Ctx, base: P, angleAt: (u: number) => number, len: number)
   ctx.save();
   path();
   ctx.clip();
-  ctx.strokeStyle = 'rgba(196,146,92,0.75)';
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(196,146,92,0.45)';
+  ctx.lineWidth = 2;
   ctx.lineJoin = 'round';
   ctx.beginPath();
   ctx.moveTo(under[1].x, under[1].y);
   for (let i = 2; i < n; i++) ctx.lineTo(under[i].x, under[i].y);
   ctx.stroke();
   ctx.restore();
-  furFringe(ctx, under.slice(2, n - 1), 2.6, 'rgba(60,42,30,0.85)', 0);
-}
-
-/** Rojtos szőrszél (nyaksörény, comb hátulja): rövid, lefelé lógó tincsek egy vonal mentén. */
-function furFringe(ctx: Ctx, pts: P[], len: number, color: string, sway: number): void {
-  ctx.strokeStyle = color;
-  ctx.lineCap = 'round';
-  ctx.lineWidth = 1.4;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = pts[i];
-    const b = pts[i + 1];
-    for (let k = 0; k < 3; k++) {
-      const t = k / 3;
-      const x = a.x + (b.x - a.x) * t;
-      const y = a.y + (b.y - a.y) * t;
-      const l = len * (0.7 + ((i * 3 + k) % 4) * 0.12);
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.quadraticCurveTo(x - 1 + sway, y + l * 0.6, x - 2 + sway * 1.5, y + l);
-      ctx.stroke();
-    }
-  }
 }
 
 function drawDogStanding(ctx: Ctx, d: Dog, emissive: boolean): void {
@@ -1141,11 +1149,6 @@ function drawDogStanding(ctx: Ctx, d: Dog, emissive: boolean): void {
   ctx.moveTo(-34, -55 + o);
   ctx.bezierCurveTo(-20, -59.5 + o, 2, -58 + o, 16, -62 + o);
   ctx.stroke();
-  ctx.fillStyle = 'rgba(255,225,180,0.16)';
-  ell(ctx, 22, -44 + o, 9, 8);
-  ctx.fill();
-  ell(ctx, -26, -44 + o, 11, 9);
-  ctx.fill();
   ctx.strokeStyle = 'rgba(70,40,18,0.25)';
   ctx.lineWidth = 1;
   for (let k = 0; k < 3; k++) {
@@ -1156,10 +1159,6 @@ function drawDogStanding(ctx: Ctx, d: Dog, emissive: boolean): void {
   }
   ctx.restore();
 
-  // rojtos szőr: nyaksörény és a comb hátulja ("nadrág")
-  const sway = moving ? Math.sin(ph) * 0.8 : 0;
-  furFringe(ctx, [{ x: hx - 4, y: hy + 12 }, { x: 36, y: -46 + o }, { x: 33, y: -36 + o }], 4, 'rgba(214,168,110,0.9)', sway);
-  furFringe(ctx, [{ x: -38, y: -48 + o }, { x: -37, y: -40 + o }, { x: -33, y: -34 + o }], 4.5, 'rgba(180,130,80,0.9)', sway - 1);
 
   hind(ph + Math.PI, DOG.tan, DOG.tanLight);
   front(ph, DOG.tan, DOG.tanLight);
@@ -1176,9 +1175,6 @@ function drawDogStanding(ctx: Ctx, d: Dog, emissive: boolean): void {
     saddle();
     ctx.fill();
     furStrokes(ctx, cx - rx, cy - ry, rx * 2, ry * 2, 2.2, Math.PI - 0.15, 'rgba(40,25,15,0.28)', 'rgba(255,220,170,0.18)', 45);
-    ctx.fillStyle = 'rgba(255,225,180,0.14)';
-    ell(ctx, cx - rx * 0.15, cy - ry * 0.3, rx * 0.6, ry * 0.5);
-    ctx.fill();
     ctx.restore();
   };
   muscle(-26, -42 + o, 12.5, 11.5, 0.3);
