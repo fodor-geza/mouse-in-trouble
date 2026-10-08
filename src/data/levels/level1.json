@@ -1,0 +1,90 @@
+{
+  "id": "level1",
+  "nameKey": "level1.name",
+  "width": 4400,
+  "height": 540,
+  "groundY": 470,
+  "ambient": 0.08,
+  "spawn": { "x": 40, "y": 440 },
+  "goal": { "x": 4300, "y": 436, "w": 44, "h": 34 },
+  "checkpoints": [1300, 2430, 3400],
+  "zones": [
+    { "x": 0, "w": 1300, "kind": "alley" },
+    { "x": 1300, "w": 280, "kind": "street" },
+    { "x": 1580, "w": 840, "kind": "road" },
+    { "x": 2420, "w": 980, "kind": "yard" },
+    { "x": 3400, "w": 1000, "kind": "house" }
+  ],
+  "solids": [
+    { "x": 0, "y": 470, "w": 4400, "h": 70, "kind": "ground" },
+    { "x": 380, "y": 412, "w": 72, "h": 58, "kind": "bin", "occluder": true },
+    { "x": 640, "y": 420, "w": 56, "h": 50, "kind": "crate", "occluder": true },
+    { "x": 696, "y": 366, "w": 56, "h": 104, "kind": "crate", "occluder": true },
+    { "x": 752, "y": 316, "w": 330, "h": 10, "kind": "ledge", "oneWay": true, "occluder": true },
+    { "x": 1500, "y": 428, "w": 40, "h": 42, "kind": "trashcan", "occluder": true },
+    { "x": 2540, "y": 430, "w": 42, "h": 40, "kind": "pot", "occluder": true },
+    { "x": 2590, "y": 338, "w": 230, "h": 10, "kind": "fence", "oneWay": true },
+    { "x": 3730, "y": 420, "w": 150, "h": 8, "kind": "bench", "oneWay": true, "occluder": true }
+  ],
+  "lights": [
+    { "id": "lamp1", "kind": "street", "x": 520, "y": 170, "radius": 400, "dir": 90, "spread": 85, "intensity": 0.95, "color": "#ffcf86", "flicker": true },
+    { "id": "lamp2", "kind": "street", "x": 1160, "y": 175, "radius": 420, "dir": 90, "spread": 90, "intensity": 1, "color": "#ffd38a" },
+    { "id": "shop", "kind": "window", "x": 1420, "y": 300, "radius": 260, "dir": 90, "spread": 140, "intensity": 0.5, "color": "#9fd3ff" },
+    { "id": "lamp3", "kind": "street", "x": 1990, "y": 160, "radius": 460, "dir": 90, "spread": 90, "intensity": 1, "color": "#ffe2a8" },
+    { "id": "garden", "kind": "porch", "x": 2700, "y": 300, "radius": 300, "dir": 90, "spread": 120, "intensity": 0.7, "color": "#ffc070" },
+    { "id": "win1", "kind": "window", "x": 3620, "y": 230, "radius": 320, "dir": 90, "spread": 130, "intensity": 0.55, "color": "#ffd9a0" },
+    { "id": "porch", "kind": "porch", "x": 3805, "y": 250, "radius": 380, "dir": 90, "spread": 110, "intensity": 0.9, "color": "#fff0c8" },
+    { "id": "win2", "kind": "window", "x": 4020, "y": 230, "radius": 320, "dir": 90, "spread": 130, "intensity": 0.55, "color": "#ffd9a0" }
+  ],
+  "hidingSpots": [
+    { "x": 180, "y": 436, "w": 62, "h": 34, "kind": "box" },
+    { "x": 1210, "y": 436, "w": 62, "h": 34, "kind": "box" },
+    { "x": 1790, "y": 462, "w": 46, "h": 10, "kind": "drain" },
+    { "x": 2010, "y": 462, "w": 46, "h": 10, "kind": "drain" },
+    { "x": 2220, "y": 462, "w": 46, "h": 10, "kind": "drain" },
+    { "x": 2440, "y": 426, "w": 80, "h": 44, "kind": "bush" },
+    { "x": 3230, "y": 424, "w": 90, "h": 46, "kind": "bush" },
+    { "x": 3540, "y": 440, "w": 40, "h": 30, "kind": "pipe" },
+    { "x": 4100, "y": 424, "w": 90, "h": 46, "kind": "bush" }
+  ],
+  "pickups": [
+    { "x": 110, "y": 452, "kind": "cheese" },
+    { "x": 416, "y": 395, "kind": "cheese" },
+    { "x": 724, "y": 350, "kind": "cheese" },
+    { "x": 930, "y": 300, "kind": "cheese" },
+    { "x": 1390, "y": 405, "kind": "cheese" },
+    { "x": 2033, "y": 452, "kind": "cheese" },
+    { "x": 2720, "y": 322, "kind": "cheese" },
+    { "x": 3805, "y": 455, "kind": "cheese" }
+  ],
+  "interactables": [
+    { "id": "can1", "kind": "can", "x": 758, "y": 296, "dir": -1 },
+    { "id": "switch1", "kind": "switch", "x": 1030, "y": 250, "target": "lamp2" },
+    { "id": "btn1", "kind": "crossButton", "x": 1550, "y": 340, "target": "road1" }
+  ],
+  "enemies": [
+    { "kind": "cat", "x": 1000, "minX": 820, "maxX": 1260 },
+    { "kind": "dog", "x": 2960, "chain": 220 },
+    { "kind": "cat", "x": 3700, "minX": 3520, "maxX": 4180 }
+  ],
+  "roads": [
+    { "id": "road1", "x": 1600, "w": 780, "interval": 2.4, "speed": 470 }
+  ],
+  "puddles": [
+    { "x": 1330, "w": 120 }
+  ],
+  "hints": [
+    { "x": 0, "w": 170, "key": "hint.move" },
+    { "x": 170, "w": 160, "key": "hint.hide" },
+    { "x": 330, "w": 290, "key": "hint.light" },
+    { "x": 620, "w": 200, "key": "hint.can" },
+    { "x": 820, "w": 260, "key": "hint.switch" },
+    { "x": 1080, "w": 220, "key": "hint.cat" },
+    { "x": 1300, "w": 180, "key": "hint.puddle" },
+    { "x": 1480, "w": 120, "key": "hint.button" },
+    { "x": 1600, "w": 220, "key": "hint.drain" },
+    { "x": 2430, "w": 200, "key": "hint.dog" },
+    { "x": 3400, "w": 300, "key": "hint.shadow" },
+    { "x": 4150, "w": 250, "key": "hint.home" }
+  ]
+}
