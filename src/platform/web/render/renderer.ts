@@ -461,6 +461,27 @@ export class Renderer {
         ctx.fillText('E', cx, ky + 1);
       }
     }
+    // közeli búvóhelyek halvány jelölése (sötétben is megtalálható legyen)
+    const pl = world.player;
+    if (!pl.hidden) {
+      for (const s of world.hidingSpots) {
+        const cx = s.x + s.w / 2;
+        if (Math.abs(cx - pl.cx) > 140 || Math.abs(s.y - pl.y) > 60) continue;
+        const a = 0.25 + 0.15 * Math.sin(t * 4);
+        ctx.strokeStyle = `rgba(200,220,255,${a})`;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.roundRect(s.x - 3, s.y - 3, s.w + 6, s.h + 6, 6);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = `rgba(200,220,255,${a + 0.3})`;
+        ctx.font = '700 13px Fredoka, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('↓', cx, s.y - 12);
+      }
+    }
     // kattintási cél jelzése
     const tg = world.player.autoTarget;
     if (tg && !tg.interactId) {

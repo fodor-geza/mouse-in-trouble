@@ -30,6 +30,10 @@ export class Cat {
   /** Visszanézés járőrözés közben (kiszámíthatatlanabb macska). */
   glanceTimer = 5;
   glancing = false;
+  /** Alacsony akadály (pl. pad) alatt lelapulva bújik át. */
+  duck = false;
+  /** Földön álló tárgy állja útját. */
+  blocked = false;
 
   constructor(def: EnemyDef, groundY: number) {
     this.minX = def.minX ?? def.x - 200;
@@ -125,7 +129,7 @@ export class Cat {
           this.facing = this.facing > 0 ? -1 : 1;
           break;
         }
-        if (Math.abs(goal - this.cx) < 4) {
+        if (Math.abs(goal - this.cx) < 4 || this.blocked) {
           this.state = 'idle';
           this.timer = 1.5 + w.rand() * 2;
         }
@@ -168,7 +172,7 @@ export class Cat {
       case 'investigate':
         speed = 125;
         goal = this.targetX;
-        if (Math.abs(goal - this.cx) < 6) {
+        if (Math.abs(goal - this.cx) < 6 || this.blocked) {
           speed = 0;
           this.timer += dt;
           if (this.timer > 3.5) {
@@ -180,6 +184,13 @@ export class Cat {
         break;
     }
 
+    // Alacsony átjáró (pl. pad ülőlapja) – lelapulva, lassabban bújik át alatta.
+    const g = w.level.groundY;
+    this.duck = w.solids.some(
+      (s) => s.kind !== 'ground' && s.y + s.h < g - 5 && s.y + s.h > g - this.h - 6 && s.x < this.x + this.w - 2 && s.x + s.w > this.x + 2,
+    );
+    if (this.duck) speed *= 0.6;
+
     const dx = goal - this.cx;
     if (speed > 0 && Math.abs(dx) > 3) {
       this.vx = Math.sign(dx) * speed;
@@ -187,7 +198,13 @@ export class Cat {
     } else {
       this.vx = 0;
     }
-    this.x += this.vx * dt;
+    // Földön álló tárgyon (láda, kuka) nem megy át: megáll előtte.
+    const blockedAt = (x: number) =>
+      w.solids.some((s) => s.kind !== 'ground' && !s.oneWay && s.y + s.h >= g - 1 && s.x < x + this.w - 14 && s.x + s.w > x + 14);
+    const nx = this.x + this.vx * dt;
+    this.blocked = this.vx !== 0 && blockedAt(nx) && !blockedAt(this.x);
+    if (this.blocked) this.vx = 0;
+    else this.x = nx;
     const lo = this.minX - 220;
     const hi = this.maxX + 220;
     if (this.cx < lo) this.x = lo - this.w / 2;

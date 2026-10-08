@@ -471,11 +471,11 @@ export class World {
       }
     }
 
-    for (const cp of this.level.checkpoints) {
-      if (p.cx > cp && cp > this.checkpoint) {
-        this.checkpoint = cp;
-        this.emit({ type: 'checkpoint' });
-      }
+    let reached = this.checkpoint;
+    for (const cp of this.level.checkpoints) if (p.cx > cp && cp > reached) reached = cp;
+    if (reached > this.checkpoint) {
+      this.checkpoint = reached;
+      this.emit({ type: 'checkpoint' });
     }
 
     if (rectsOverlap(p, this.level.goal)) {

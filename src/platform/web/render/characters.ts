@@ -372,12 +372,15 @@ interface CatPose { o: number; hx: number; hy: number; open: number; pupil: numb
 function catPose(c: Cat): CatPose {
   const moving = Math.abs(c.vx) > 1;
   const run = Math.abs(c.vx) > 150;
-  const crouch = c.state === 'suspicious' ? 5 : run ? 2 : 0;
+  const crouch = c.duck ? 10 : c.state === 'suspicious' ? 5 : run ? 2 : 0;
   const bob = moving ? Math.sin(c.anim * (run ? 28 : 14)) * (run ? 1.2 : 0.5) : Math.sin(c.anim * 2) * 0.3;
   const o = crouch + bob;
   let hx = 31;
   let hy = -41 + o;
-  if (c.state === 'investigate' && !moving) {
+  if (c.duck) {
+    hx = 36;
+    hy = -21 + bob; // a pad alatt: fej előre-le, fülek hátra
+  } else if (c.state === 'investigate' && !moving) {
     hx = 35;
     hy = -23 + o + Math.sin(c.anim * 9) * 1; // orral a földön szimatol
   } else if (c.state === 'suspicious') {
@@ -389,7 +392,7 @@ function catPose(c: Cat): CatPose {
   }
   const blink = Math.sin(c.anim * 0.9 + c.minX) > 0.985 ? 0.1 : 1;
   const chase = c.state === 'chase';
-  return { o, hx, hy, open: blink * (chase ? 0.75 : 1), pupil: chase ? 2.4 : c.state === 'suspicious' ? 1.7 : 0.9, earsBack: chase };
+  return { o, hx, hy, open: blink * (chase ? 0.75 : 1), pupil: chase ? 2.4 : c.state === 'suspicious' ? 1.7 : 0.9, earsBack: chase || c.duck };
 }
 
 function catEye(ctx: Ctx, pose: CatPose, glow: boolean, color: string): void {
