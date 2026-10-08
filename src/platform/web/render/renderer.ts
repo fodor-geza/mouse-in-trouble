@@ -6,9 +6,9 @@ import type { Vec } from '../../../core/math';
 import { VIEW_H, VIEW_W, type World } from '../../../core/world';
 import {
   drawBulb, drawCar, drawCheese, drawHidingBack, drawHidingFront, drawInteractable,
-  drawLampPost, drawPuddle, drawSolid, drawTrafficLight,
+  drawLampPost, drawPuddle, drawSolid, drawTrafficLight, drawTrap, drawWater,
 } from './art';
-import { drawCat, drawDog, drawMouse } from './characters';
+import { drawCat, drawDog, drawMouse, drawOwl, drawPigeon } from './characters';
 import { Background } from './background';
 import { drawHud, type Toast } from './hud';
 
@@ -87,6 +87,15 @@ export class Renderer {
       switch (e.type) {
         case 'noise':
           this.fx.push({ kind: 'ring', x: e.x, y: e.y, vx: 0, vy: 0, t: 0, life: 0.7, r: e.r, color: '255,255,255' });
+          break;
+        case 'flutter':
+          for (let i = 0; i < 8; i++) {
+            this.fx.push({ kind: 'particle', x: e.x, y: world.level.groundY - 12, vx: (Math.random() - 0.5) * 120, vy: -60 - Math.random() * 120, t: 0, life: 1.1, r: 1.6, color: '200,205,215' });
+          }
+          break;
+        case 'trapSnap':
+          this.shake = Math.max(this.shake, 5);
+          this.fx.push({ kind: 'ring', x: e.x, y: e.y, vx: 0, vy: 0, t: 0, life: 0.4, r: 60, color: '255,240,200' });
           break;
         case 'splash':
           for (let i = 0; i < 14; i++) {
@@ -171,6 +180,7 @@ export class Renderer {
 
     const visible = (x: number, w: number) => x + w > camX - 100 && x < camX + VIEW_W + 100;
 
+    for (const wa of L.water ?? []) if (visible(wa.x, wa.w)) drawWater(ctx, wa.x, wa.w, g, t);
     for (const pd of L.puddles) {
       const inIt = world.player.cx > pd.x && world.player.cx < pd.x + pd.w && Math.abs(world.player.vx) > 20;
       drawPuddle(ctx, pd.x, pd.w, g, t, inIt ? 1 : 0);
@@ -189,12 +199,15 @@ export class Renderer {
       if (visible(it.x, it.w)) drawInteractable(ctx, it, it.kind === 'crossButton' && world.roadStopped(it.def.target), g);
     }
     for (const pk of world.pickups) if (!pk.taken && visible(pk.x, pk.w)) drawCheese(ctx, pk.x + pk.w / 2, pk.y + pk.h / 2, t);
+    for (const tr of world.traps) if (visible(tr.x, tr.w)) drawTrap(ctx, tr, t);
+    for (const pg of world.pigeons) if (visible(pg.x, pg.w)) drawPigeon(ctx, pg);
     drawMouse(ctx, world.player, t);
     for (const s of world.hidingSpots) if (visible(s.x, s.w)) drawHidingFront(ctx, s, t);
     this.withRoadClip(world, () => {
       for (const c of world.cars) drawCar(ctx, c);
     });
     this.drawRoadPillars(world, g);
+    for (const o of world.owls) if (visible(o.x - 50, 100)) drawOwl(ctx, o);
     ctx.restore();
 
     // --- fény és árnyék ---
@@ -216,7 +229,9 @@ export class Renderer {
       for (const c of world.cars) drawCar(ctx, c, true);
     });
     for (const c of world.cats) if (visible(c.x, c.w)) drawCat(ctx, c, true);
+    for (const o of world.owls) if (visible(o.x - 50, 100)) drawOwl(ctx, o, true);
     for (const d of world.dogs) drawDog(ctx, d, g, true);
+    for (const tr of world.traps) if (visible(tr.x, tr.w)) drawTrap(ctx, tr, t, true);
     drawMouse(ctx, world.player, t, true);
     this.drawEnemyMarks(world);
     this.drawInteractMarkers(world, t);
@@ -431,6 +446,22 @@ export class Renderer {
       tracePoly(ctx, poly);
       ctx.fill();
     }
+    for (const o of world.owls) {
+      if (o.state !== 'perch') continue;
+      const fake: Light = {
+        id: 'owlcone', kind: 'car', x: o.eyeX, y: o.eyeY, radius: world.diff.owlRange,
+        dir: o.viewDir, spread: 1.5, intensity: 1, color: '#fff', on: true, flicker: false, power: 1,
+      };
+      const poly = computeLightPolygon(fake, world.segs);
+      const alarm = Math.min(1, o.suspicion);
+      const col = alarm > 0.05 ? `255,${Math.round(220 - 140 * alarm)},90` : '170,190,255';
+      const grad = ctx.createRadialGradient(o.eyeX, o.eyeY, 0, o.eyeX, o.eyeY, world.diff.owlRange);
+      grad.addColorStop(0, `rgba(${col},${0.12 + alarm * 0.12})`);
+      grad.addColorStop(1, `rgba(${col},0)`);
+      ctx.fillStyle = grad;
+      tracePoly(ctx, poly);
+      ctx.fill();
+    }
   }
 
   private drawEnemyMarks(world: World): void {
@@ -458,6 +489,17 @@ export class Renderer {
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(x, y, 16, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, c.suspicion));
+        ctx.stroke();
+      }
+    }
+    for (const o of world.owls) {
+      if (o.state === 'swoop') mark(o.x, o.y - 60, '!', '#ff5a40', 1.1);
+      else if (o.state === 'perch' && o.suspicion > 0.1) {
+        mark(o.x, o.y - 60, '?', '#ffd23f', 0.8 + o.suspicion * 0.4);
+        ctx.strokeStyle = 'rgba(255,210,63,0.9)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(o.x, o.y - 60, 16, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, o.suspicion));
         ctx.stroke();
       }
     }

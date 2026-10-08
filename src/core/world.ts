@@ -1,6 +1,7 @@
 // A játékvilág állapota és szimulációja. Nem használ DOM-ot – a renderer csak olvassa.
 import { Camera } from './camera';
 import { DIFFICULTIES, DIFFICULTY, type Difficulty } from './difficulty';
+import { Owl, Pigeon } from './creatures';
 import { Cat, Dog } from './enemies';
 import type { CaughtBy, GameEvent } from './events';
 import type { InputState } from './input';
@@ -69,6 +70,10 @@ export class World {
   readonly player: Player;
   cats: Cat[] = [];
   dogs: Dog[] = [];
+  pigeons: Pigeon[] = [];
+  owls: Owl[] = [];
+  /** Egérfogók: sprung = már lecsapott (ártalmatlan). */
+  traps: { x: number; y: number; w: number; h: number; sprung: boolean }[] = [];
   cars: Car[] = [];
   readonly roads: RoadState[];
   readonly lights: Light[];
@@ -113,6 +118,7 @@ export class World {
     });
     this.roads = level.roads.map((def) => ({ def, timer: 1, stopTimer: 0, stopTotal: 0, warn: 0 }));
     this.checkpoint = level.spawn.x;
+    this.traps = (level.traps ?? []).map((t) => ({ x: t.x, y: t.y - 9, w: 30, h: 9, sprung: false }));
     this.player = new Player(level.spawn.x, level.spawn.y);
     this.spawnEnemies();
     this.camera.snap(this.player.cx, level.width);
@@ -179,6 +185,8 @@ export class World {
     const active = this.level.enemies.filter((e) => !e.minDifficulty || DIFFICULTIES.indexOf(e.minDifficulty) <= rank);
     this.cats = active.filter((e) => e.kind === 'cat').map((e) => new Cat(e, g));
     this.dogs = active.filter((e) => e.kind === 'dog').map((e) => new Dog(e, g));
+    this.pigeons = (this.level.pigeons ?? []).map((d, i) => new Pigeon(d, i));
+    this.owls = (this.level.owls ?? []).map((d) => new Owl(d));
   }
 
   private respawn(): void {
@@ -192,6 +200,7 @@ export class World {
     p.hiddenIn = null;
     p.autoTarget = null;
     this.spawnEnemies();
+    for (const tr of this.traps) tr.sprung = false;
     this.cars = [];
     for (const r of this.roads) {
       r.timer = 1.5;
@@ -240,6 +249,9 @@ export class World {
     this.updateRoads(dt);
     for (const c of this.cats) c.update(dt, this);
     for (const d of this.dogs) d.update(dt, this);
+    for (const pg of this.pigeons) pg.update(dt, this);
+    for (const o of this.owls) o.update(dt, this);
+    this.updateHazards();
 
     this.hint = null;
     for (const h of this.level.hints) {
@@ -424,7 +436,7 @@ export class World {
     const prevX = p.x;
     const landed = moveBody(p, this.solids, dt);
     p.x = clamp(p.x, 0, this.level.width - p.w);
-    if (p.y > this.level.height) p.y = g - p.h;
+    if (p.y > this.level.height) p.y = this.level.height;
 
     // Automatikus séta közben akadály (pl. láda): felugrik rá, ha nem megy, feladja.
     if (p.autoTarget && Math.abs(p.x - prevX) < 0.2) {
@@ -489,6 +501,29 @@ export class World {
     }
   }
 
+  // ---------- csapdák, víz ----------
+
+  private updateHazards(): void {
+    const p = this.player;
+    if (p.dead || p.hidden) return;
+    for (const tr of this.traps) {
+      // rálépni halálos – de csak ha ráérkezik/rajta áll (átugorva nem)
+      if (!tr.sprung && p.onGround && rectsOverlap({ x: tr.x + 4, y: tr.y - 2, w: tr.w - 8, h: tr.h + 2 }, p)) {
+        tr.sprung = true;
+        this.emit({ type: 'trapSnap', x: tr.x + tr.w / 2, y: tr.y });
+        this.kill('trap');
+        return;
+      }
+    }
+    for (const wa of this.level.water ?? []) {
+      if (p.cx > wa.x && p.cx < wa.x + wa.w && p.y + p.h > this.level.groundY + 10) {
+        this.emit({ type: 'splash', x: p.cx, y: this.level.groundY + 10 });
+        this.kill('water');
+        return;
+      }
+    }
+  }
+
   // ---------- tárgyak, utak ----------
 
   private updateInteractables(dt: number): void {
@@ -505,6 +540,12 @@ export class World {
         it.vx = 0;
         it.rot = it.kind === 'flowerpot' ? 0 : Math.PI / 2;
         this.addNoise(it.x + it.w / 2, it.y + it.h, 480, 1.2, true);
+        for (const tr of this.traps) {
+          if (!tr.sprung && rectsOverlap({ x: it.x - 6, y: it.y, w: it.w + 12, h: it.h + 4 }, tr)) {
+            tr.sprung = true;
+            this.emit({ type: 'trapSnap', x: tr.x + tr.w / 2, y: tr.y });
+          }
+        }
         this.emit({ type: 'canDrop', x: it.x + it.w / 2, y: it.y + it.h, material: it.kind === 'flowerpot' ? 'clay' : 'metal' });
       }
     }

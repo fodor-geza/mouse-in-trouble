@@ -35,6 +35,10 @@
         <button class="btn primary" id="playBtn" data-i18n="menu.play">Play</button>
         <button class="btn" id="howtoBtn" data-i18n="menu.howto">How to play</button>
         <div class="row">
+          <span data-i18n="menu.level">Level</span>
+          <div class="seg" id="levelSeg"></div>
+        </div>
+        <div class="row">
           <span data-i18n="menu.difficulty">Difficulty</span>
           <div class="seg">
             <button data-diff="easy" data-i18n="diff.easy">Easy</button>
@@ -95,7 +99,8 @@
         <h2 id="resultTitle"></h2>
         <p id="resultText"></p>
         <p class="stats" id="resultStats"></p>
-        <button class="btn primary" data-restart data-i18n="menu.restart"></button>
+        <button class="btn primary hidden" id="nextBtn" data-i18n="menu.next"></button>
+        <button class="btn" data-restart data-i18n="menu.restart"></button>
         <button class="btn" data-mainmenu data-i18n="menu.mainMenu"></button>
       </div>
     </section>

@@ -16,6 +16,8 @@ export interface UiHandlers {
   onToggleSound(): void;
   onToggleHints(): void;
   onDifficulty(d: DifficultyId): void;
+  onLevel(index: number): void;
+  onNext(): void;
 }
 
 export class Ui {
@@ -27,6 +29,8 @@ export class Ui {
     $('resumeBtn').addEventListener('click', h.onResume);
     $('soundBtn').addEventListener('click', h.onToggleSound);
     $('pauseBtn').addEventListener('click', h.onPause);
+    $('nextBtn').addEventListener('click', h.onNext);
+    this.onLevel = h.onLevel;
     document.querySelectorAll<HTMLElement>('[data-diff]').forEach((b) =>
       b.addEventListener('click', () => {
         const d = b.dataset.diff as DifficultyId;
@@ -43,6 +47,22 @@ export class Ui {
         if (LANGS.includes(l)) h.onLang(l);
       }),
     );
+  }
+
+  private onLevel: (index: number) => void;
+
+  /** Pályaválasztó gombok: a még nem feloldott pályák letiltva. */
+  setLevels(count: number, unlocked: number, current: number): void {
+    const seg = $('levelSeg');
+    seg.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const b = document.createElement('button');
+      b.textContent = String(i + 1);
+      b.disabled = i > unlocked;
+      b.classList.toggle('on', i === current);
+      b.addEventListener('click', () => this.onLevel(i));
+      seg.appendChild(b);
+    }
   }
 
   show(screen: Screen): void {
@@ -67,7 +87,8 @@ export class Ui {
     });
   }
 
-  showResult(win: boolean, cheese: number, total: number, time: number, diff: DifficultyId): void {
+  showResult(win: boolean, cheese: number, total: number, time: number, diff: DifficultyId, hasNext = false): void {
+    $('nextBtn').classList.toggle('hidden', !(win && hasNext));
     const t = this.i18n;
     $('resultIcon').textContent = win ? '🏠' : '😿';
     $('resultTitle').textContent = t.t(win ? 'result.win' : 'result.lose');

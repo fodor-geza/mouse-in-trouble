@@ -3,7 +3,9 @@
 import type { DifficultyId } from './difficulty';
 import type { Rect, Vec } from './math';
 
-export type SolidKind = 'ground' | 'crate' | 'bin' | 'ledge' | 'bench' | 'pot' | 'fence' | 'trashcan';
+export type SolidKind =
+  | 'ground' | 'crate' | 'bin' | 'ledge' | 'bench' | 'pot' | 'fence' | 'trashcan'
+  | 'stone' | 'stall' | 'awning' | 'barrel';
 export interface SolidDef extends Rect {
   kind: SolidKind;
   /** Csak felülről szilárd (át lehet ugrani alulról). */
@@ -60,10 +62,21 @@ export interface EnemyDef {
 export interface RoadDef { id: string; x: number; w: number; interval: number; speed: number; }
 export interface PuddleDef { x: number; w: number; }
 
-export type ZoneKind = 'alley' | 'street' | 'road' | 'yard' | 'house';
+export type ZoneKind = 'alley' | 'street' | 'road' | 'yard' | 'house' | 'park' | 'pond' | 'market';
 export interface ZoneDef { x: number; w: number; kind: ZoneKind; }
 
 export interface HintDef { x: number; w: number; key: string; }
+
+/** Galamb: x = talppont közepe, y = talaj/párkány teteje. */
+export interface PigeonDef { x: number; y: number; }
+/** Bagoly a fán / lámpán: x, y = ülőhely (a bagoly talpa). */
+export interface OwlDef { x: number; y: number; dir?: number; }
+/** Egérfogó: x = bal széle, y = amin áll (talaj vagy polc teteje). */
+export interface TrapDef { x: number; y: number; }
+/** Víz (tó): ide esni halálos. */
+export interface WaterDef { x: number; w: number; }
+/** Díszlet: fa, kapu, szökőkút, standponyva stb. (csak rajz). */
+export interface DecorDef { kind: 'tree' | 'gate' | 'fountain' | 'reeds' | 'lampPark'; x: number; y?: number; h?: number; }
 
 export interface LevelDef {
   id: string;
@@ -85,4 +98,9 @@ export interface LevelDef {
   roads: RoadDef[];
   puddles: PuddleDef[];
   hints: HintDef[];
+  pigeons?: PigeonDef[];
+  owls?: OwlDef[];
+  traps?: TrapDef[];
+  water?: WaterDef[];
+  decor?: DecorDef[];
 }

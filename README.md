@@ -12,6 +12,7 @@ npm install
 npm run dev        # fejlesztői szerver: http://localhost:5173
 npm run build      # típusellenőrzés + production build a dist/ mappába
 npm run preview    # a build kipróbálása
+npm run test:sim   # szimulált végigjátszási és mechanika-tesztek (fej nélkül)
 ```
 
 ## Irányítás
@@ -38,7 +39,15 @@ npm run preview    # a build kipróbálása
 - **Autók**: a gyalogos gombbal 8 másodpercre megállíthatók, vagy el lehet bújni a csatornarácsokban
   (ügyes ugrással át is lehet ugrani őket).
 - **Point & click**: a konzervvel elcsalható a macska, a villanydobozzal lekapcsolható a lámpa.
-- 8 sajt, ellenőrzőpontok.
+- **Galamb**: futva közel menve felrebben (láncreakcióban a többi is), a szárnysuhogásra a
+  macskák és a kutya odajönnek. Lopakodva el lehet osonni mellettük.
+- **Bagoly**: fán vagy lámpán ül, fejét forgatva lefelé figyel. A sötétben is észreveszi a
+  futó egeret, és lecsap; a lopakodót az árnyékban nem látja. Búvóhely vagy fedezék megment.
+- **Egérfogó** (sajtcsalival): rálépni halálos – át kell ugrani, vagy rálökött tárggyal ártalmatlanítani.
+- **Tó**: beleesni halálos, ugráló köveken lehet átkelni.
+- 3 pálya: 1. Éjszakai hazaút, 2. Az éjszakai park, 3. A piactér. A teljesített pálya feloldja
+  a következőt (pályaválasztó a menüben).
+- 8 sajt pályánként, ellenőrzőpontok.
 - **Nehézség** (főmenü): Könnyű / Normál / Nehéz – életek, macskák látása és sebessége
   (Nehézen váratlanul hátranéznek), kutya érzékenysége, autók sűrűsége, gyalogos-zöld hossza
   és a zaj. Minden érték egy helyen: `src/core/difficulty.ts`.

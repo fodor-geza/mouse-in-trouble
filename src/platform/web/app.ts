@@ -26,6 +26,9 @@ export class App {
   private endTimer = 0;
   private hints = true;
   private difficulty: DifficultyId = 'normal';
+  private levelIndex = 0;
+  /** A legmagasabb feloldott pálya indexe. */
+  private unlocked = 0;
   private readonly isTouch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -36,6 +39,8 @@ export class App {
     this.hints = webStorage.get('hints') !== 'off';
     const sd = webStorage.get('difficulty') as DifficultyId | null;
     if (sd && DIFFICULTIES.includes(sd)) this.difficulty = sd;
+    this.unlocked = Math.min(LEVELS.length - 1, Math.max(0, Number(webStorage.get('unlocked') ?? 0) || 0));
+    this.levelIndex = Math.min(this.unlocked, Math.max(0, Number(webStorage.get('level') ?? 0) || 0));
 
     this.renderer = new Renderer(canvas);
     this.input = new WebInput(canvas, (x, y) => this.renderer.toLogical(x, y));
@@ -59,6 +64,21 @@ export class App {
         this.refreshUi();
       },
       onToggleHints: () => this.toggleHints(),
+      onLevel: (i) => {
+        if (i > this.unlocked) return;
+        this.levelIndex = i;
+        webStorage.set('level', String(i));
+        this.world = new World(LEVELS[i]);
+        this.renderer.prepare(this.world, this.i18n);
+        this.refreshUi();
+      },
+      onNext: () => {
+        if (this.levelIndex < LEVELS.length - 1) {
+          this.levelIndex++;
+          webStorage.set('level', String(this.levelIndex));
+        }
+        this.newGame();
+      },
       onDifficulty: (d) => {
         this.difficulty = d;
         webStorage.set('difficulty', d);
@@ -66,7 +86,7 @@ export class App {
       },
     });
 
-    this.world = new World(LEVELS[0]);
+    this.world = new World(LEVELS[this.levelIndex]);
     this.renderer.prepare(this.world, this.i18n);
     this.refreshUi();
     this.ui.show('menu');
@@ -88,7 +108,7 @@ export class App {
   private newGame(): void {
     (document.activeElement as HTMLElement | null)?.blur();
     this.audio.unlock();
-    this.world = new World(LEVELS[0], DIFFICULTY[this.difficulty], Date.now() & 0xffff);
+    this.world = new World(LEVELS[this.levelIndex], DIFFICULTY[this.difficulty], Date.now() & 0xffff);
     this.renderer.prepare(this.world, this.i18n);
     this.renderer.reset();
     this.input.clear();
@@ -118,7 +138,9 @@ export class App {
 
   private toMenu(): void {
     this.mode = 'menu';
-    this.world = new World(LEVELS[0]);
+    this.world = new World(LEVELS[this.levelIndex]);
+    this.renderer.prepare(this.world, this.i18n);
+    this.refreshUi();
     this.renderer.reset();
     this.ui.show('menu');
     this.ui.setInGameControls(false, this.isTouch);
@@ -126,6 +148,7 @@ export class App {
 
   private refreshUi(): void {
     this.ui.translate(this.audio.enabled, this.hints, this.difficulty);
+    this.ui.setLevels(LEVELS.length, this.unlocked, this.levelIndex);
   }
 
   private toggleHints(): void {
@@ -162,7 +185,12 @@ export class App {
         if (this.endTimer > 1.3) {
           this.mode = 'result';
           this.ui.setInGameControls(false, this.isTouch);
-          this.ui.showResult(this.world.status === 'won', this.world.cheese, this.world.totalCheese, this.world.time, this.difficulty);
+          const won = this.world.status === 'won';
+          if (won && this.levelIndex + 1 > this.unlocked && this.levelIndex + 1 < LEVELS.length) {
+            this.unlocked = this.levelIndex + 1;
+            webStorage.set('unlocked', String(this.unlocked));
+          }
+          this.ui.showResult(won, this.world.cheese, this.world.totalCheese, this.world.time, this.difficulty, this.levelIndex < LEVELS.length - 1);
         }
       }
     } else if (this.mode === 'menu') {

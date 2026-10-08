@@ -197,6 +197,49 @@ export class WebAudio {
       case 'hiss': this.noise(0.45, 0.22, 'highpass', 3000); break;
       case 'bark': this.dogBark(this.channel(e.x, listenerX)); break;
       case 'growl': this.dogGrowl(this.channel(e.x, listenerX)); break;
+      case 'flutter': {
+        // szárnycsapkodás: gyors, ritmusos levegős csattanások
+        const out = this.channel(e.x, listenerX);
+        for (let i = 0; i < 9; i++) this.noiseTo(out, this.ctx.currentTime + i * 0.07, 0.06, 0.22 - i * 0.015, 'bandpass', 1800 + (i % 3) * 400);
+        break;
+      }
+      case 'hoot': {
+        // "hu… huuu": tompa, mély szinusz enyhe vibrátóval
+        const out = this.channel(e.x, listenerX);
+        const t0 = this.ctx.currentTime;
+        for (const [d, dur, f] of [[0, 0.22, 400], [0.42, 0.55, 380]] as const) {
+          const o = this.ctx.createOscillator();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(f, t0 + d);
+          o.frequency.linearRampToValueAtTime(f * 0.92, t0 + d + dur);
+          const lfo = this.ctx.createOscillator();
+          lfo.frequency.value = 6;
+          const lg = this.ctx.createGain();
+          lg.gain.value = 6;
+          lfo.connect(lg).connect(o.frequency);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.0001, t0 + d);
+          g.gain.exponentialRampToValueAtTime(0.18, t0 + d + 0.06);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + dur);
+          o.connect(g).connect(out);
+          o.start(t0 + d);
+          o.stop(t0 + d + dur + 0.05);
+          lfo.start(t0 + d);
+          lfo.stop(t0 + d + dur + 0.05);
+        }
+        break;
+      }
+      case 'screech': {
+        const out = this.channel(e.x, listenerX);
+        this.noiseTo(out, this.ctx.currentTime, 0.5, 0.25, 'bandpass', 3200);
+        this.tone('sawtooth', 2400, 1300, 0.45, 0.08);
+        break;
+      }
+      case 'trapSnap':
+        this.noise(0.05, 0.4, 'highpass', 2500);
+        this.tone('triangle', 1900, 1700, 0.25, 0.1);
+        this.tone('triangle', 2900, 2600, 0.2, 0.06, 0.01);
+        break;
       case 'carSpawn': this.noise(0.9, 0.08, 'lowpass', 300); break;
       case 'horn': this.tone('square', 420, 410, 0.25, 0.08); this.tone('square', 520, 510, 0.25, 0.06); break;
       case 'caught':

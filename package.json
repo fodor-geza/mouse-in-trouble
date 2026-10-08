@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.core.json"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.core.json",
+    "test:sim": "esbuild tests/simulation.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/simulation.mjs --log-level=warning && node node_modules/.cache/simulation.mjs"
   },
   "devDependencies": {
     "typescript": "^5.6.3",

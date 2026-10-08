@@ -189,6 +189,10 @@ export function drawSolid(ctx: Ctx, s: SolidDef): void {
     case 'bench': drawBench(ctx, s); break;
     case 'pot': drawPot(ctx, s); break;
     case 'fence': drawFenceTop(ctx, s); break;
+    case 'stone': drawStone(ctx, s); break;
+    case 'stall': drawStall(ctx, s); break;
+    case 'awning': drawAwning(ctx, s); break;
+    case 'barrel': drawBarrel(ctx, s); break;
     default: break;
   }
 }
@@ -660,5 +664,286 @@ export function drawTrafficLight(ctx: Ctx, x: number, groundY: number, stopped: 
     ell(ctx, x, ly, 5.5, 5.5);
     ctx.fill();
     ctx.restore();
+  }
+}
+
+// ------------------------------------------------------------------ 2–3. PÁLYA: ÚJ TÁRGYAK
+
+function drawStone(ctx: Ctx, s: SolidDef): void {
+  const { x, y, w } = s;
+  const g = ctx.createLinearGradient(0, y - 2, 0, y + 22);
+  g.addColorStop(0, '#9aa0a3');
+  g.addColorStop(0.5, '#6d7377');
+  g.addColorStop(1, '#3f4447');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(x - 2, y + 22);
+  ctx.quadraticCurveTo(x - 4, y + 2, x + 6, y - 1);
+  ctx.quadraticCurveTo(x + w / 2, y - 5, x + w - 5, y - 1);
+  ctx.quadraticCurveTo(x + w + 4, y + 3, x + w + 2, y + 22);
+  ctx.closePath();
+  ctx.fill();
+  // moha és nedves csillanás
+  ctx.fillStyle = 'rgba(80,120,60,0.6)';
+  ell(ctx, x + w * 0.3, y + 1, w * 0.25, 2.2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x + w * 0.5, y);
+  ctx.quadraticCurveTo(x + w * 0.7, y - 1.5, x + w - 6, y + 1);
+  ctx.stroke();
+}
+
+function drawStall(ctx: Ctx, s: SolidDef): void {
+  const { x, y, w, h } = s;
+  // lábak
+  ctx.fillStyle = '#4a3322';
+  ctx.fillRect(x + 8, y + h, 6, 470 - (y + h));
+  ctx.fillRect(x + w - 14, y + h, 6, 470 - (y + h));
+  ctx.fillRect(x + 8, 470 - 30, w - 16, 4);
+  // portéka az asztal hátsó szélén: alma, sajt, káposzta
+  const items: [number, string, number][] = [[0.12, '#c0392b', 4], [0.2, '#d64535', 4], [0.38, '#f2c230', 5], [0.62, '#5e9e3a', 6], [0.8, '#c0392b', 4]];
+  for (const [fx, col, r] of items) {
+    ctx.fillStyle = col;
+    ell(ctx, x + w * fx, y - r + 1, r, r);
+    ctx.fill();
+  }
+  // asztallap
+  ctx.fillStyle = '#8a5a32';
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#a06a3c';
+  ctx.fillRect(x, y, w, 3);
+  // rövid kockás terítő elöl
+  for (let i = 0; i < w; i += 10) {
+    ctx.fillStyle = (i / 10) % 2 ? '#e9e2d0' : '#b8323a';
+    ctx.fillRect(x + i, y + h, Math.min(10, w - i), 12);
+  }
+}
+
+function drawAwning(ctx: Ctx, s: SolidDef): void {
+  const { x, y, w, h } = s;
+  // tartórudak az asztalig
+  ctx.fillStyle = '#3a3a3e';
+  ctx.fillRect(x + 12, y + h, 4, 384 - (y + h));
+  ctx.fillRect(x + w - 16, y + h, 4, 384 - (y + h));
+  // csíkos vászon, csipkézett alsó szél
+  for (let i = 0; i < w; i += 17) {
+    const red = (i / 17) % 2 === 0;
+    ctx.fillStyle = red ? '#b8323a' : '#efe8d8';
+    ctx.fillRect(x + i, y - 6, Math.min(17, w - i), h + 6);
+    ctx.beginPath();
+    ctx.arc(x + i + 8.5, y + h, 8.5, 0, Math.PI);
+    ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.fillRect(x, y + h - 2, w, 2);
+}
+
+function drawBarrel(ctx: Ctx, s: SolidDef): void {
+  const { x, y, w, h } = s;
+  const g = ctx.createLinearGradient(x, 0, x + w, 0);
+  g.addColorStop(0, '#5a3a20');
+  g.addColorStop(0.45, '#8a5a32');
+  g.addColorStop(1, '#4a2f1a');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(x + 3, y);
+  ctx.quadraticCurveTo(x - 3, y + h / 2, x + 3, y + h);
+  ctx.lineTo(x + w - 3, y + h);
+  ctx.quadraticCurveTo(x + w + 3, y + h / 2, x + w - 3, y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#3d3f44';
+  for (const fy of [0.15, 0.5, 0.85]) ctx.fillRect(x - 1, y + h * fy - 2, w + 2, 4);
+  ctx.fillStyle = '#2b1c10';
+  ell(ctx, x + w / 2, y + 2, w / 2 - 3, 3);
+  ctx.fill();
+}
+
+/** Egérfogó: deszkalap, rugós fémkengyel, sajtcsali. Sötétben is csillan (emissive). */
+export function drawTrap(ctx: Ctx, tr: { x: number; y: number; w: number; h: number; sprung: boolean }, t: number, emissive = false): void {
+  const { x, y, w } = tr;
+  const base = y + 6;
+  if (emissive) {
+    if (tr.sprung) return;
+    const a = 0.35 + 0.25 * Math.sin(t * 3 + x);
+    ctx.strokeStyle = `rgba(230,240,255,${a})`;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x + 4, base - 1);
+    ctx.lineTo(x + 4, base - 12);
+    ctx.lineTo(x + w - 10, base - 12);
+    ctx.lineTo(x + w - 10, base - 1);
+    ctx.stroke();
+    ctx.fillStyle = `rgba(255,220,90,${a + 0.2})`;
+    ell(ctx, x + w * 0.62, base - 3, 3, 2);
+    ctx.fill();
+    return;
+  }
+  ctx.fillStyle = '#b08a5a';
+  ctx.fillRect(x, base, w, 4);
+  ctx.fillStyle = '#8a6a42';
+  ctx.fillRect(x, base + 3, w, 1);
+  ctx.strokeStyle = '#9aa3ad';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  if (tr.sprung) {
+    ctx.moveTo(x + 4, base);
+    ctx.lineTo(x + w - 4, base - 2);
+  } else {
+    ctx.moveTo(x + 4, base);
+    ctx.lineTo(x + 4, base - 12);
+    ctx.lineTo(x + w - 10, base - 12);
+    ctx.lineTo(x + w - 10, base);
+  }
+  ctx.stroke();
+  // rugó
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 0; i < 4; i++) ctx.arc(x + 6 + i * 2, base - 1, 1.6, 0, Math.PI * 2);
+  ctx.stroke();
+  if (!tr.sprung) {
+    // csali: sajtdarab
+    ctx.fillStyle = '#f7c843';
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.5, base);
+    ctx.lineTo(x + w * 0.75, base);
+    ctx.lineTo(x + w * 0.75, base - 5);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+/** Tóvíz: sötét, enyhén hullámzó felszín fénytükröződéssel. */
+export function drawWater(ctx: Ctx, x: number, w: number, groundY: number, t: number): void {
+  const top = groundY + 10;
+  const g = ctx.createLinearGradient(0, top, 0, 540);
+  g.addColorStop(0, '#1f3550');
+  g.addColorStop(1, '#0a1424');
+  ctx.fillStyle = '#0d1a2a';
+  ctx.fillRect(x, groundY, w, 12);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(x, 540);
+  ctx.lineTo(x, top);
+  for (let i = 0; i <= w; i += 10) ctx.lineTo(x + i, top + Math.sin(t * 2 + i * 0.08) * 1.5);
+  ctx.lineTo(x + w, 540);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(170,200,240,0.25)';
+  ctx.lineWidth = 1;
+  for (let k = 0; k < 6; k++) {
+    const yy = top + 8 + k * 9;
+    const off = ((t * 12 + k * 37) % 60) - 30;
+    ctx.beginPath();
+    ctx.moveTo(x + 20 + off + k * 50, yy);
+    ctx.lineTo(x + 60 + off + k * 50, yy);
+    ctx.stroke();
+  }
+}
+
+// ---- háttérdíszletek (a háttér előrenderelt rétegébe)
+
+export function drawTreeDecor(ctx: Ctx, x: number, branchY: number, scale: number, groundY: number): void {
+  const trunkX = x - 70 * scale;
+  ctx.fillStyle = '#2a1f17';
+  ctx.beginPath();
+  ctx.moveTo(trunkX - 16 * scale, groundY);
+  ctx.quadraticCurveTo(trunkX - 10 * scale, branchY, trunkX - 8 * scale, branchY - 90 * scale);
+  ctx.lineTo(trunkX + 10 * scale, branchY - 90 * scale);
+  ctx.quadraticCurveTo(trunkX + 12 * scale, branchY, trunkX + 18 * scale, groundY);
+  ctx.closePath();
+  ctx.fill();
+  // ág a bagoly ülőhelyéig
+  ctx.strokeStyle = '#2a1f17';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 9 * scale;
+  ctx.beginPath();
+  ctx.moveTo(trunkX, branchY + 18);
+  ctx.quadraticCurveTo((trunkX + x) / 2, branchY + 4, x + 30, branchY + 2);
+  ctx.stroke();
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(x + 10, branchY + 4);
+  ctx.lineTo(x + 44, branchY - 14);
+  ctx.stroke();
+  // lomb
+  const blobs: [number, number, number, string][] = [
+    [-60, -120, 70, '#13261a'], [20, -150, 80, '#17301f'], [-10, -200, 70, '#132a1c'],
+    [70, -110, 60, '#112217'], [-110, -170, 55, '#102016'],
+  ];
+  for (const [dx, dy, r, col] of blobs) {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(trunkX + dx * scale, branchY + dy * scale * 0.8, r * scale, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+export function drawGateDecor(ctx: Ctx, x: number, groundY: number): void {
+  for (const px of [x - 20, x + 100]) {
+    ctx.fillStyle = '#4e4a46';
+    ctx.fillRect(px, groundY - 210, 36, 210);
+    ctx.fillStyle = '#625d58';
+    ctx.fillRect(px + 4, groundY - 210, 12, 210);
+    ctx.fillStyle = '#3b3835';
+    ctx.fillRect(px - 5, groundY - 222, 46, 14);
+  }
+  ctx.strokeStyle = '#1b1c20';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(x + 68, groundY - 170, 70, Math.PI, 0);
+  ctx.stroke();
+  ctx.lineWidth = 2;
+  for (let i = x + 20; i < x + 120; i += 12) {
+    ctx.beginPath();
+    ctx.moveTo(i, groundY - 205);
+    ctx.lineTo(i, groundY - 150);
+    ctx.stroke();
+  }
+}
+
+export function drawFountainDecor(ctx: Ctx, x: number, groundY: number): void {
+  ctx.fillStyle = '#5a5752';
+  ell(ctx, x, groundY - 10, 70, 14);
+  ctx.fill();
+  ctx.fillStyle = '#6e6a64';
+  ctx.fillRect(x - 70, groundY - 34, 140, 24);
+  ctx.fillStyle = '#4a4744';
+  ell(ctx, x, groundY - 34, 70, 10);
+  ctx.fill();
+  ctx.fillStyle = '#1f3550';
+  ell(ctx, x, groundY - 35, 62, 7);
+  ctx.fill();
+  ctx.fillStyle = '#6e6a64';
+  ctx.fillRect(x - 6, groundY - 90, 12, 56);
+  ell(ctx, x, groundY - 90, 26, 6);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(170,210,255,0.45)';
+  ctx.lineWidth = 1.5;
+  for (const dx of [-20, -8, 8, 20]) {
+    ctx.beginPath();
+    ctx.moveTo(x + dx * 0.6, groundY - 92);
+    ctx.quadraticCurveTo(x + dx * 1.6, groundY - 80, x + dx * 2.2, groundY - 40);
+    ctx.stroke();
+  }
+}
+
+export function drawReedsDecor(ctx: Ctx, x: number, groundY: number): void {
+  for (let i = 0; i < 9; i++) {
+    const rx = x + (i - 4) * 6;
+    const h = 40 + (i * 13) % 30;
+    ctx.strokeStyle = '#2e4a2a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(rx, groundY + 4);
+    ctx.quadraticCurveTo(rx + 3, groundY - h / 2, rx + (i % 2 ? 4 : -3), groundY - h);
+    ctx.stroke();
+    if (i % 3 === 0) {
+      ctx.fillStyle = '#5a3a22';
+      ell(ctx, rx + (i % 2 ? 4 : -3), groundY - h + 6, 2.5, 7);
+      ctx.fill();
+    }
   }
 }

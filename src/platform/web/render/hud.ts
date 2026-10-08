@@ -109,6 +109,21 @@ export function drawHud(ctx: Ctx, world: World, i18n: I18n, t: number, showHints
   ctx.font = `600 10px ${FONT}`;
   ctx.fillText(i18n.t('hud.noise'), nx + 40, 32);
 
+  // pályacím a kezdéskor
+  if (world.time < 3.2) {
+    const a = Math.min(1, world.time * 2, (3.2 - world.time) * 1.5);
+    ctx.globalAlpha = Math.max(0, a);
+    ctx.font = `700 28px ${FONT}`;
+    ctx.textAlign = 'center';
+    const title = i18n.t(world.level.nameKey);
+    const tw = ctx.measureText(title).width + 48;
+    panel(ctx, (VIEW_W - tw) / 2, 84, tw, 52);
+    ctx.fillStyle = '#f7c843';
+    ctx.fillText(title, VIEW_W / 2, 111);
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'left';
+  }
+
   // tipp
   if (showHints && world.hint && world.status === 'playing') {
     const text = i18n.t(world.hint);

@@ -1,6 +1,7 @@
 // Élethű(bb) karakterek procedurálisan: anatómiai sziluett, ízületes lábak (2 csontos IK),
 // járásciklus, szőrtextúra, árnyalás. Minden karakter lokális koordinátában rajzolódik:
 // origó = talppont közepe, +x = előre (a facing tükröz), +y = lefelé.
+import type { Owl, Pigeon } from '../../../core/creatures';
 import type { Cat, Dog } from '../../../core/enemies';
 import { mulberry32 } from '../../../core/math';
 import type { Player } from '../../../core/player';
@@ -1275,5 +1276,237 @@ function drawDogSleeping(ctx: Ctx, d: Dog, emissive: boolean): void {
   ctx.translate(hx, hy);
   ctx.rotate(0.08 + (Math.sin(d.anim * 0.7) > 0.97 ? 0.05 : 0));
   dogHead(ctx, 0, 0, 'sleep', d.anim);
+  ctx.restore();
+}
+
+// ================================================================== GALAMB
+
+export function drawPigeon(ctx: Ctx, pg: Pigeon): void {
+  if (pg.state === 'gone') return;
+  ctx.save();
+  ctx.translate(pg.cx, pg.y + pg.h);
+  ctx.scale(pg.facing, 1);
+  const fly = pg.state === 'fly';
+  if (fly) ctx.rotate(-0.35);
+  const bob = pg.vx !== 0 && !fly ? Math.abs(Math.sin(pg.anim * 14)) * 1.2 : 0;
+  const peck = pg.pecking ? Math.max(0, Math.sin(pg.anim * 9)) : 0;
+
+  if (!fly) {
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ell(ctx, 0, 0, 11, 1.8);
+    ctx.fill();
+    // piros lábak
+    ctx.strokeStyle = '#d4553e';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-1, -4); ctx.lineTo(-2, 0);
+    ctx.moveTo(2, -4); ctx.lineTo(3, 0);
+    ctx.stroke();
+  }
+  // farok
+  ctx.fillStyle = '#5d6270';
+  ctx.beginPath();
+  ctx.moveTo(-8, -8 - bob);
+  ctx.lineTo(-16, -6 - bob);
+  ctx.lineTo(-15, -3 - bob);
+  ctx.lineTo(-7, -5 - bob);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#2b2e36';
+  ctx.fillRect(-16, -6 - bob, 2.5, 3);
+  // test
+  const g = ctx.createLinearGradient(0, -14, 0, -3);
+  g.addColorStop(0, '#a3a9b8');
+  g.addColorStop(1, '#6f7584');
+  ctx.fillStyle = g;
+  ell(ctx, -1, -8 - bob, 9.5, 5.5);
+  ctx.fill();
+  // szárny: két fekete sáv
+  if (fly) {
+    const flap = Math.sin(pg.anim * 30);
+    ctx.fillStyle = '#8f95a4';
+    ctx.beginPath();
+    ctx.moveTo(-4, -10);
+    ctx.quadraticCurveTo(-2, -22 - flap * 10, 6, -26 - flap * 12);
+    ctx.quadraticCurveTo(4, -16, 4, -9);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    ctx.fillStyle = '#8b91a0';
+    ell(ctx, -3, -9 - bob, 6.5, 3.6, -0.15);
+    ctx.fill();
+    ctx.fillStyle = '#2b2e36';
+    ctx.fillRect(-6, -9 - bob, 1.4, 4);
+    ctx.fillRect(-3.5, -9.5 - bob, 1.4, 4);
+  }
+  // nyak: zöld-lila irizálás
+  const hx = 7 + peck * 3;
+  const hy = -14 - bob + peck * 9;
+  const ng = ctx.createLinearGradient(4, hy, 8, -6);
+  ng.addColorStop(0, '#5f8f6a');
+  ng.addColorStop(1, '#7a5f8f');
+  ctx.fillStyle = ng;
+  ctx.beginPath();
+  ctx.moveTo(3, -11 - bob);
+  ctx.quadraticCurveTo(hx - 1, hy + 2, hx + 1, hy + 1);
+  ctx.lineTo(hx + 3, hy + 4);
+  ctx.quadraticCurveTo(7, -7 - bob, 5, -5 - bob);
+  ctx.closePath();
+  ctx.fill();
+  // fej
+  ctx.fillStyle = '#7a8090';
+  ell(ctx, hx + 1.5, hy, 3.6, 3.2);
+  ctx.fill();
+  ctx.fillStyle = '#e8892c';
+  ell(ctx, hx + 2.2, hy - 0.6, 1.1, 1.1);
+  ctx.fill();
+  ctx.fillStyle = '#111';
+  ell(ctx, hx + 2.4, hy - 0.6, 0.5, 0.5);
+  ctx.fill();
+  ctx.fillStyle = '#e8e2d8';
+  ell(ctx, hx + 4.4, hy - 0.4, 0.9, 0.6);
+  ctx.fill();
+  ctx.fillStyle = '#2b2b2b';
+  ctx.beginPath();
+  ctx.moveTo(hx + 4.6, hy - 0.2); ctx.lineTo(hx + 7.4, hy + 0.6); ctx.lineTo(hx + 4.6, hy + 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+// ================================================================== BAGOLY (füles bagoly)
+
+export function drawOwl(ctx: Ctx, o: Owl, emissive = false): void {
+  ctx.save();
+  ctx.translate(o.x, o.y);
+  const flying = o.state !== 'perch';
+  const alert = o.suspicion > 0.3 || o.state === 'swoop';
+
+  if (flying) {
+    ctx.scale(o.vx < 0 ? -1 : 1, 1);
+    if (emissive) {
+      ctx.fillStyle = '#ffb21e';
+      ctx.shadowColor = '#ffb21e';
+      ctx.shadowBlur = 8;
+      ell(ctx, 14, -14, 2.4, 2.4);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+    const flap = o.state === 'return' ? Math.sin(o.anim * 10) : 0.2;
+    // kitárt szárnyak
+    ctx.fillStyle = '#6b5640';
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(-2, -14);
+      ctx.quadraticCurveTo(-18, -30 - flap * 14 * side, -46, -22 - flap * 18 * side);
+      ctx.quadraticCurveTo(-30, -12, -6, -8);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.fillStyle = '#4a3a2a';
+    for (let i = 0; i < 4; i++) ctx.fillRect(-40 + i * 8, -22 - flap * 10, 2, 8);
+    // test vízszintesen, karmok előre
+    const g = ctx.createLinearGradient(0, -22, 0, -4);
+    g.addColorStop(0, '#8a7258');
+    g.addColorStop(1, '#5e4a36');
+    ctx.fillStyle = g;
+    ell(ctx, 2, -12, 16, 8);
+    ctx.fill();
+    ctx.fillStyle = '#c9a77a';
+    ell(ctx, 10, -12, 7, 7);
+    ctx.fill();
+    ctx.fillStyle = '#2b1d12';
+    ell(ctx, 14, -14, 2.4, 2.4);
+    ctx.fill();
+    ctx.strokeStyle = '#3a2e22';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(4, -5); ctx.lineTo(12, 0); ctx.moveTo(8, -5); ctx.lineTo(15, -1);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  // ülő bagoly: felálló test, arckorong a nézési irányba fordul
+  const f = o.head;
+  const eyeR = alert ? 4 : 3.4;
+  const fx = f * 3.5;
+  if (emissive) {
+    ctx.fillStyle = '#ffb21e';
+    ctx.shadowColor = '#ffb21e';
+    ctx.shadowBlur = 8;
+    for (const ex of [-4.2, 4.2]) {
+      ell(ctx, fx + ex, -27, eyeR, eyeR);
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#111';
+    for (const ex of [-4.2, 4.2]) {
+      ell(ctx, fx + ex + f * 0.8, -27, eyeR * 0.45, eyeR * 0.55);
+      ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
+  // karmok az ágon
+  ctx.strokeStyle = '#3a3026';
+  ctx.lineWidth = 1.4;
+  for (const tx of [-4, 3]) {
+    ctx.beginPath();
+    ctx.moveTo(tx, -3); ctx.lineTo(tx - 2, 0); ctx.moveTo(tx, -3); ctx.lineTo(tx + 2, 0);
+    ctx.stroke();
+  }
+  // test
+  const g = ctx.createLinearGradient(0, -40, 0, 0);
+  g.addColorStop(0, '#8d765b');
+  g.addColorStop(1, '#5a4734');
+  ctx.fillStyle = g;
+  ell(ctx, 0, -17, 12.5, 16);
+  ctx.fill();
+  // világos mellkas sötét pettyekkel
+  ctx.fillStyle = '#c4a57c';
+  ell(ctx, f * 1.5, -14, 7.5, 11);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(60,40,25,0.6)';
+  for (let i = 0; i < 9; i++) {
+    ell(ctx, f * 1.5 + ((i % 3) - 1) * 3.6, -21 + Math.floor(i / 3) * 5.5, 0.9, 1.6);
+    ctx.fill();
+  }
+  // szárny a test oldalán
+  ctx.fillStyle = '#6b5640';
+  ell(ctx, -f * 7, -16, 6, 12, f * 0.15);
+  ctx.fill();
+  // fej + fültollak
+  ctx.fillStyle = '#7d6750';
+  ell(ctx, fx * 0.5, -28, 11, 9);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(fx - 9, -33); ctx.lineTo(fx - 7, -43); ctx.lineTo(fx - 3, -35);
+  ctx.moveTo(fx + 3, -35); ctx.lineTo(fx + 7, -43); ctx.lineTo(fx + 9, -33);
+  ctx.fill();
+  // arckorong
+  ctx.fillStyle = '#b8966b';
+  for (const ex of [-4.2, 4.2]) {
+    ell(ctx, fx + ex, -27, 5.6, 5.4);
+    ctx.fill();
+  }
+  // szemek (nappali szín; sötétben az emissive réteg világítja)
+  ctx.fillStyle = '#e8a01e';
+  for (const ex of [-4.2, 4.2]) {
+    ell(ctx, fx + ex, -27, eyeR, eyeR);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#111';
+  for (const ex of [-4.2, 4.2]) {
+    ell(ctx, fx + ex + f * 0.8, -27, eyeR * 0.45, eyeR * 0.55);
+    ctx.fill();
+  }
+  // csőr
+  ctx.fillStyle = '#3b3228';
+  ctx.beginPath();
+  ctx.moveTo(fx - 1.4, -24.5); ctx.lineTo(fx + 1.4, -24.5); ctx.lineTo(fx + f * 0.6, -20.5);
+  ctx.closePath();
+  ctx.fill();
   ctx.restore();
 }

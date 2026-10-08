@@ -157,3 +157,5 @@ h2 { margin: 4px 0 12px; color: var(--accent); }
 }
 .touch button.small { width: 56px; height: 56px; font-size: 20px; }
 .touch button.active { background: rgba(247, 200, 67, 0.55); border-color: var(--accent); }
+
+.seg button:disabled { opacity: 0.35; cursor: not-allowed; }

@@ -3,7 +3,7 @@
 import { mulberry32 } from '../../../core/math';
 import type { LevelDef, ZoneDef } from '../../../core/types';
 import { VIEW_H, VIEW_W } from '../../../core/world';
-import { drawDoghouse } from './art';
+import { drawDoghouse, drawFountainDecor, drawGateDecor, drawReedsDecor, drawTreeDecor } from './art';
 
 type Ctx = CanvasRenderingContext2D;
 const CHUNK = 1024;
@@ -145,6 +145,13 @@ export class Background {
     }
     for (const e of L.enemies) {
       if (e.kind === 'dog') drawDoghouse(ctx, e.x, L.groundY, this.t('bg.dog'));
+    }
+    for (const d of L.decor ?? []) {
+      if (d.x < x0 - 400 || d.x > x1 + 400) continue;
+      if (d.kind === 'tree') drawTreeDecor(ctx, d.x, d.y ?? 220, d.h ?? 1, L.groundY);
+      else if (d.kind === 'gate') drawGateDecor(ctx, d.x, L.groundY);
+      else if (d.kind === 'fountain') drawFountainDecor(ctx, d.x, L.groundY);
+      else if (d.kind === 'reeds') drawReedsDecor(ctx, d.x, L.groundY);
     }
   }
 
@@ -326,6 +333,142 @@ export class Background {
           ctx.lineTo(x + rnd() * 3 - 1.5, g + 2 - h);
           ctx.stroke();
         }
+        break;
+      }
+      case 'park':
+      case 'pond': {
+        // távoli fák és kovácsoltvas kerítés
+        for (let i = 0; i < z.w / 140; i++) {
+          const tx = z.x + 40 + i * 140 + rnd() * 50;
+          ctx.fillStyle = i % 2 ? '#0f1f17' : '#12241a';
+          ctx.beginPath();
+          ctx.arc(tx, g - 200 - rnd() * 40, 70 + rnd() * 30, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#1a140f';
+          ctx.fillRect(tx - 5, g - 190, 10, 120);
+        }
+        ctx.fillStyle = '#151a18';
+        ctx.fillRect(z.x, g - 120, z.w, 50);
+        ctx.strokeStyle = '#1c1d22';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(z.x, g - 112);
+        ctx.lineTo(z.x + z.w, g - 112);
+        ctx.moveTo(z.x, g - 80);
+        ctx.lineTo(z.x + z.w, g - 80);
+        ctx.stroke();
+        ctx.lineWidth = 2;
+        for (let fx = z.x; fx < z.x + z.w; fx += 14) {
+          ctx.beginPath();
+          ctx.moveTo(fx, g - 70);
+          ctx.lineTo(fx, g - 126);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(fx - 3, g - 124);
+          ctx.lineTo(fx, g - 132);
+          ctx.lineTo(fx + 3, g - 124);
+          ctx.stroke();
+        }
+        // bokrok sávja a kerítés tövében
+        for (let bx = z.x; bx < z.x + z.w; bx += 40) {
+          ctx.fillStyle = '#16301d';
+          ctx.beginPath();
+          ctx.arc(bx + rnd() * 20, g - 60, 26 + rnd() * 10, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // fű és kavicsos sétány
+        ctx.fillStyle = '#2b3d25';
+        ctx.fillRect(z.x, g, z.w, VIEW_H - g);
+        ctx.fillStyle = z.kind === 'pond' ? '#2f5a2a' : '#5b5348';
+        ctx.fillRect(z.x, g, z.w, 7);
+        if (z.kind === 'park') {
+          for (let i = 0; i < z.w / 6; i++) {
+            ctx.fillStyle = `rgba(200,190,170,${rnd() * 0.25})`;
+            ctx.fillRect(z.x + rnd() * z.w, g + 1 + rnd() * 6, 2, 1.5);
+          }
+        }
+        ctx.strokeStyle = '#3d7334';
+        ctx.lineWidth = 1.5;
+        for (let gx = z.x; gx < z.x + z.w; gx += 7) {
+          ctx.beginPath();
+          ctx.moveTo(gx, g + 9);
+          ctx.lineTo(gx + rnd() * 3 - 1.5, g + 9 - 3 - rnd() * 5);
+          ctx.stroke();
+        }
+        break;
+      }
+      case 'market': {
+        // homlokzatok lehúzott redőnyökkel
+        let bx = z.x;
+        const facades = ['#5b4a42', '#6a5348', '#4f4a52', '#5e5040'];
+        let k = 0;
+        while (bx < z.x + z.w) {
+          const bw = 180 + rnd() * 80;
+          ctx.fillStyle = facades[k++ % facades.length];
+          ctx.fillRect(bx, 90, bw, g - 90);
+          ctx.fillStyle = 'rgba(0,0,0,0.25)';
+          ctx.fillRect(bx + bw - 6, 90, 6, g - 90);
+          for (let wx = bx + 24; wx < bx + bw - 50; wx += 70) {
+            ctx.fillStyle = '#1b1a20';
+            ctx.fillRect(wx, 130, 40, 56);
+            ctx.fillStyle = '#3a3640';
+            ctx.fillRect(wx - 4, 186, 48, 5);
+          }
+          ctx.fillStyle = '#3f4248';
+          ctx.fillRect(bx + 20, g - 150, bw - 40, 110);
+          ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+          ctx.lineWidth = 1;
+          for (let ry = g - 146; ry < g - 40; ry += 6) {
+            ctx.beginPath();
+            ctx.moveTo(bx + 20, ry);
+            ctx.lineTo(bx + bw - 20, ry);
+            ctx.stroke();
+          }
+          bx += bw;
+        }
+        // zászlófüzér
+        ctx.strokeStyle = '#2a2a2e';
+        ctx.lineWidth = 1;
+        const flags = ['#c0392b', '#f2c230', '#2f6db8', '#3f8f4f', '#e9e2d0'];
+        for (let fx = z.x; fx < z.x + z.w; fx += 260) {
+          ctx.beginPath();
+          ctx.moveTo(fx, 110);
+          ctx.quadraticCurveTo(fx + 130, 150, fx + 260, 110);
+          ctx.stroke();
+          for (let i = 1; i < 12; i++) {
+            const t = i / 12;
+            const px = fx + 260 * t;
+            const py = (1 - t) * (1 - t) * 110 + 2 * (1 - t) * t * 150 + t * t * 110; // a zsinór íve
+            ctx.fillStyle = flags[i % flags.length];
+            ctx.beginPath();
+            ctx.moveTo(px - 5, py);
+            ctx.lineTo(px + 5, py);
+            ctx.lineTo(px, py + 11);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+        // PIAC felirat
+        ctx.fillStyle = '#1d2230';
+        ctx.fillRect(z.x + 60, 196, 140, 32);
+        ctx.fillStyle = '#f2c230';
+        ctx.font = `700 20px ${FONT}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(this.t('bg.market'), z.x + 130, 212);
+        // macskakő
+        ctx.fillStyle = '#46454a';
+        ctx.fillRect(z.x, g, z.w, VIEW_H - g);
+        ctx.fillStyle = '#5a5960';
+        for (let cy = g + 4; cy < VIEW_H; cy += 12) {
+          for (let cx = z.x + ((cy / 12) % 2) * 9; cx < z.x + z.w; cx += 18) {
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 7.5, 4.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.fillStyle = '#6a6970';
+        ctx.fillRect(z.x, g, z.w, 3);
         break;
       }
       case 'house': {

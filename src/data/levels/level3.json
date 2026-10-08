@@ -1,0 +1,559 @@
+{
+  "id": "level3",
+  "nameKey": "level3.name",
+  "width": 4900,
+  "height": 540,
+  "groundY": 470,
+  "ambient": 0.08,
+  "spawn": {
+    "x": 40,
+    "y": 440
+  },
+  "goal": {
+    "x": 4820,
+    "y": 436,
+    "w": 44,
+    "h": 34
+  },
+  "checkpoints": [
+    1560,
+    2290,
+    3175,
+    4300
+  ],
+  "zones": [
+    {
+      "x": 0,
+      "w": 500,
+      "kind": "alley"
+    },
+    {
+      "x": 500,
+      "w": 1800,
+      "kind": "market"
+    },
+    {
+      "x": 2300,
+      "w": 850,
+      "kind": "road"
+    },
+    {
+      "x": 3150,
+      "w": 1150,
+      "kind": "market"
+    },
+    {
+      "x": 4300,
+      "w": 600,
+      "kind": "house"
+    }
+  ],
+  "solids": [
+    {
+      "x": 0,
+      "y": 470,
+      "w": 4900,
+      "h": 70,
+      "kind": "ground"
+    },
+    {
+      "x": 290,
+      "y": 412,
+      "w": 72,
+      "h": 58,
+      "kind": "bin",
+      "occluder": true
+    },
+    {
+      "x": 640,
+      "y": 384,
+      "w": 150,
+      "h": 10,
+      "kind": "stall",
+      "oneWay": true,
+      "occluder": true
+    },
+    {
+      "x": 630,
+      "y": 304,
+      "w": 170,
+      "h": 8,
+      "kind": "awning",
+      "oneWay": true,
+      "occluder": true
+    },
+    {
+      "x": 880,
+      "y": 422,
+      "w": 40,
+      "h": 48,
+      "kind": "barrel",
+      "occluder": true
+    },
+    {
+      "x": 1100,
+      "y": 384,
+      "w": 150,
+      "h": 10,
+      "kind": "stall",
+      "oneWay": true,
+      "occluder": true
+    },
+    {
+      "x": 1090,
+      "y": 304,
+      "w": 170,
+      "h": 8,
+      "kind": "awning",
+      "oneWay": true,
+      "occluder": true
+    },
+    {
+      "x": 1420,
+      "y": 420,
+      "w": 56,
+      "h": 50,
+      "kind": "crate",
+      "occluder": true
+    },
+    {
+      "x": 1476,
+      "y": 366,
+      "w": 56,
+      "h": 104,
+      "kind": "crate",
+      "occluder": true
+    },
+    {
+      "x": 1600,
+      "y": 384,
+      "w": 150,
+      "h": 10,
+      "kind": "stall",
+      "oneWay": true,
+      "occluder": true
+    },
+    {
+      "x": 1590,
+      "y": 304,
+      "w": 220,
+      "h": 8,
+      "kind": "awning",
+      "oneWay": true,
+      "occluder": true
+    },
+    {
+      "x": 1850,
+      "y": 292,
+      "w": 320,
+      "h": 10,
+      "kind": "ledge",
+      "oneWay": true,
+      "occluder": true
+    },
+    {
+      "x": 2240,
+      "y": 428,
+      "w": 40,
+      "h": 42,
+      "kind": "trashcan",
+      "occluder": true
+    },
+    {
+      "x": 3350,
+      "y": 384,
+      "w": 150,
+      "h": 10,
+      "kind": "stall",
+      "oneWay": true,
+      "occluder": true
+    },
+    {
+      "x": 3340,
+      "y": 304,
+      "w": 170,
+      "h": 8,
+      "kind": "awning",
+      "oneWay": true,
+      "occluder": true
+    },
+    {
+      "x": 3850,
+      "y": 384,
+      "w": 150,
+      "h": 10,
+      "kind": "stall",
+      "oneWay": true,
+      "occluder": true
+    },
+    {
+      "x": 3840,
+      "y": 304,
+      "w": 170,
+      "h": 8,
+      "kind": "awning",
+      "oneWay": true,
+      "occluder": true
+    }
+  ],
+  "lights": [
+    {
+      "id": "m0",
+      "kind": "street",
+      "x": 200,
+      "y": 170,
+      "radius": 380,
+      "dir": 90,
+      "spread": 85,
+      "intensity": 0.9,
+      "color": "#ffd38a",
+      "flicker": true
+    },
+    {
+      "id": "m1",
+      "kind": "street",
+      "x": 960,
+      "y": 180,
+      "radius": 400,
+      "dir": 90,
+      "spread": 90,
+      "intensity": 1,
+      "color": "#ffe2a8"
+    },
+    {
+      "id": "m2",
+      "kind": "street",
+      "x": 1440,
+      "y": 180,
+      "radius": 380,
+      "dir": 90,
+      "spread": 85,
+      "intensity": 0.9,
+      "color": "#ffe2a8"
+    },
+    {
+      "id": "fish",
+      "kind": "window",
+      "x": 2010,
+      "y": 250,
+      "radius": 260,
+      "dir": 90,
+      "spread": 140,
+      "intensity": 0.45,
+      "color": "#a8d8ff"
+    },
+    {
+      "id": "m3",
+      "kind": "street",
+      "x": 2730,
+      "y": 160,
+      "radius": 460,
+      "dir": 90,
+      "spread": 90,
+      "intensity": 1,
+      "color": "#ffe2a8"
+    },
+    {
+      "id": "m4",
+      "kind": "street",
+      "x": 3640,
+      "y": 175,
+      "radius": 420,
+      "dir": 90,
+      "spread": 90,
+      "intensity": 1,
+      "color": "#fff0c0"
+    },
+    {
+      "id": "m5",
+      "kind": "street",
+      "x": 4120,
+      "y": 180,
+      "radius": 380,
+      "dir": 90,
+      "spread": 85,
+      "intensity": 0.9,
+      "color": "#ffe2a8"
+    },
+    {
+      "id": "w31",
+      "kind": "window",
+      "x": 4450,
+      "y": 230,
+      "radius": 320,
+      "dir": 90,
+      "spread": 130,
+      "intensity": 0.55,
+      "color": "#ffd9a0"
+    },
+    {
+      "id": "porch3",
+      "kind": "porch",
+      "x": 4620,
+      "y": 250,
+      "radius": 360,
+      "dir": 90,
+      "spread": 110,
+      "intensity": 0.85,
+      "color": "#fff0c8"
+    }
+  ],
+  "hidingSpots": [
+    {
+      "x": 140,
+      "y": 436,
+      "w": 62,
+      "h": 34,
+      "kind": "box"
+    },
+    {
+      "x": 1290,
+      "y": 436,
+      "w": 62,
+      "h": 34,
+      "kind": "box"
+    },
+    {
+      "x": 2540,
+      "y": 462,
+      "w": 46,
+      "h": 10,
+      "kind": "drain"
+    },
+    {
+      "x": 2760,
+      "y": 462,
+      "w": 46,
+      "h": 10,
+      "kind": "drain"
+    },
+    {
+      "x": 2980,
+      "y": 462,
+      "w": 46,
+      "h": 10,
+      "kind": "drain"
+    },
+    {
+      "x": 3620,
+      "y": 436,
+      "w": 62,
+      "h": 34,
+      "kind": "box"
+    },
+    {
+      "x": 4180,
+      "y": 426,
+      "w": 80,
+      "h": 44,
+      "kind": "bush"
+    },
+    {
+      "x": 4340,
+      "y": 440,
+      "w": 40,
+      "h": 30,
+      "kind": "pipe"
+    },
+    {
+      "x": 4520,
+      "y": 436,
+      "w": 62,
+      "h": 34,
+      "kind": "box"
+    },
+    {
+      "x": 990,
+      "y": 436,
+      "w": 62,
+      "h": 34,
+      "kind": "box"
+    }
+  ],
+  "pickups": [
+    {
+      "x": 326,
+      "y": 397,
+      "kind": "cheese"
+    },
+    {
+      "x": 715,
+      "y": 369,
+      "kind": "cheese"
+    },
+    {
+      "x": 1120,
+      "y": 452,
+      "kind": "cheese"
+    },
+    {
+      "x": 1504,
+      "y": 351,
+      "kind": "cheese"
+    },
+    {
+      "x": 2000,
+      "y": 277,
+      "kind": "cheese"
+    },
+    {
+      "x": 2783,
+      "y": 452,
+      "kind": "cheese"
+    },
+    {
+      "x": 3470,
+      "y": 369,
+      "kind": "cheese"
+    },
+    {
+      "x": 4400,
+      "y": 452,
+      "kind": "cheese"
+    }
+  ],
+  "interactables": [
+    {
+      "id": "can3",
+      "kind": "can",
+      "x": 1100,
+      "y": 284,
+      "dir": -1
+    },
+    {
+      "id": "pot3",
+      "kind": "flowerpot",
+      "x": 2120,
+      "y": 274,
+      "dir": -1
+    },
+    {
+      "id": "btn3",
+      "kind": "crossButton",
+      "x": 2290,
+      "y": 340,
+      "target": "road3"
+    },
+    {
+      "id": "sw31",
+      "kind": "switch",
+      "x": 3596,
+      "y": 395,
+      "target": "m4"
+    }
+  ],
+  "enemies": [
+    {
+      "kind": "cat",
+      "x": 1150,
+      "minX": 940,
+      "maxX": 1390
+    },
+    {
+      "kind": "dog",
+      "x": 2010,
+      "chain": 190
+    },
+    {
+      "kind": "cat",
+      "x": 3650,
+      "minX": 3420,
+      "maxX": 3880
+    },
+    {
+      "kind": "cat",
+      "x": 4520,
+      "minX": 4410,
+      "maxX": 4650,
+      "minDifficulty": "hard"
+    }
+  ],
+  "roads": [
+    {
+      "id": "road3",
+      "x": 2350,
+      "w": 760,
+      "interval": 2.0,
+      "speed": 500
+    }
+  ],
+  "puddles": [],
+  "pigeons": [
+    {
+      "x": 700,
+      "y": 384
+    },
+    {
+      "x": 735,
+      "y": 384
+    },
+    {
+      "x": 3385,
+      "y": 384
+    },
+    {
+      "x": 3420,
+      "y": 384
+    }
+  ],
+  "owls": [
+    {
+      "x": 3640,
+      "y": 160,
+      "dir": -1
+    }
+  ],
+  "traps": [
+    {
+      "x": 1160,
+      "y": 470
+    },
+    {
+      "x": 3905,
+      "y": 470
+    }
+  ],
+  "decor": [],
+  "hints": [
+    {
+      "x": 0,
+      "w": 300,
+      "key": "hint.l3.start"
+    },
+    {
+      "x": 560,
+      "w": 200,
+      "key": "hint.stall"
+    },
+    {
+      "x": 860,
+      "w": 160,
+      "key": "hint.pigeon"
+    },
+    {
+      "x": 1100,
+      "w": 160,
+      "key": "hint.trap"
+    },
+    {
+      "x": 1560,
+      "w": 290,
+      "key": "hint.balcony"
+    },
+    {
+      "x": 2190,
+      "w": 160,
+      "key": "hint.button"
+    },
+    {
+      "x": 3300,
+      "w": 240,
+      "key": "hint.owl.lamp"
+    },
+    {
+      "x": 4600,
+      "w": 300,
+      "key": "hint.home"
+    }
+  ]
+}

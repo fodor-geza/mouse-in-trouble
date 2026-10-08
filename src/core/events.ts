@@ -1,7 +1,7 @@
 // A játékmag eseményei. A platformréteg (hang, effektek, UI) ezekre reagál,
 // a core sosem hív közvetlenül hangot vagy rajzolást.
 
-export type CaughtBy = 'cat' | 'dog' | 'car';
+export type CaughtBy = 'cat' | 'dog' | 'car' | 'owl' | 'trap' | 'water';
 
 export type GameEvent =
   | { type: 'jump' }
@@ -12,6 +12,10 @@ export type GameEvent =
   | { type: 'hiss'; x: number }
   | { type: 'bark'; x: number }
   | { type: 'growl'; x: number }
+  | { type: 'flutter'; x: number }
+  | { type: 'hoot'; x: number }
+  | { type: 'screech'; x: number }
+  | { type: 'trapSnap'; x: number; y: number }
   | { type: 'carSpawn' }
   | { type: 'horn' }
   | { type: 'caught'; by: CaughtBy }
