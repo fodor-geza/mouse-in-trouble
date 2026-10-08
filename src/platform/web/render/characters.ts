@@ -692,20 +692,23 @@ export function drawCat(ctx: Ctx, c: Cat, emissive = false): void {
   ctx.restore();
 }
 
-// ================================================================== KUTYA (bokszer-keverék)
+// ================================================================== KUTYA (juhász-keverék, cser-fekete)
 
 const DOG = {
-  top: '#b98251',
-  mid: '#9a6436',
-  low: '#7a4a25',
-  far: '#6f4320',
-  mask: '#2b1d16',
-  white: '#efe6d8',
+  tan: '#c08a52',
+  tanLight: '#dcab70',
+  tanDark: '#9a6a3a',
+  far: '#8c5f34',
+  saddle: '#2a1f19',
+  saddleEdge: 'rgba(42,31,25,0.55)',
+  nose: '#141011',
 };
+
+type DogMode = 'awake' | 'bark' | 'sleep';
 
 export function dogCollar(d: Dog, groundY: number): P {
   const sleeping = d.state === 'sleep' || d.state === 'waking';
-  return sleeping ? { x: d.cx + d.facing * 30, y: groundY - 20 } : { x: d.cx + d.facing * 38, y: groundY - 58 };
+  return sleeping ? { x: d.cx + d.facing * 34, y: groundY - 14 } : { x: d.cx + d.facing * 38, y: groundY - 58 };
 }
 
 export function drawDog(ctx: Ctx, d: Dog, groundY: number, emissive = false): void {
@@ -735,228 +738,322 @@ export function drawDog(ctx: Ctx, d: Dog, groundY: number, emissive = false): vo
   ctx.restore();
 }
 
-function dogHead(ctx: Ctx, hx: number, hy: number, barking: boolean, asleep: boolean): void {
+/** Ék alakú juhászfej hosszú pofával, felálló fülekkel. */
+function dogHead(ctx: Ctx, hx: number, hy: number, mode: DogMode, anim: number): void {
+  const sleep = mode === 'sleep';
+  const bark = mode === 'bark';
+  const jaw = bark ? 6 + Math.abs(Math.sin(anim * 14)) * 3 : 0;
+
   // túloldali fül
-  ctx.fillStyle = DOG.low;
-  ell(ctx, hx - 2, hy - 7, 5, 8, 0.4);
+  ctx.fillStyle = DOG.saddle;
+  ctx.beginPath();
+  if (sleep) {
+    ctx.moveTo(hx + 1, hy - 8); ctx.quadraticCurveTo(hx - 6, hy - 14, hx - 13, hy - 10); ctx.lineTo(hx + 6, hy - 6);
+  } else {
+    ctx.moveTo(hx + 1, hy - 8.5); ctx.quadraticCurveTo(hx + 1.5, hy - 17, hx + 5, hy - 22); ctx.quadraticCurveTo(hx + 8, hy - 15, hx + 8, hy - 6.5);
+  }
+  ctx.closePath();
   ctx.fill();
+
+  // alsó állkapocs (ugatáskor lenyílik)
+  if (bark) {
+    ctx.fillStyle = '#3a0f12';
+    ctx.beginPath();
+    ctx.moveTo(hx + 25, hy + 3);
+    ctx.lineTo(hx + 6, hy + 8);
+    ctx.lineTo(hx + 10, hy + 10 + jaw);
+    ctx.quadraticCurveTo(hx + 18, hy + 10 + jaw, hx + 23, hy + 6 + jaw * 0.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#e07b86';
+    ell(ctx, hx + 15, hy + 9 + jaw * 0.7, 5.5, 2.2, 0.15);
+    ctx.fill();
+    ctx.fillStyle = DOG.tanDark;
+    ctx.beginPath();
+    ctx.moveTo(hx + 6, hy + 8);
+    ctx.quadraticCurveTo(hx + 16, hy + 12 + jaw, hx + 23, hy + 6 + jaw * 0.8);
+    ctx.lineTo(hx + 22, hy + 9 + jaw);
+    ctx.quadraticCurveTo(hx + 14, hy + 15 + jaw, hx + 5, hy + 11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#f4efe4';
+    ctx.beginPath();
+    ctx.moveTo(hx + 22, hy + 3.4); ctx.lineTo(hx + 21.3, hy + 7); ctx.lineTo(hx + 20.4, hy + 3.6);
+    ctx.moveTo(hx + 21.5, hy + 6 + jaw * 0.8); ctx.lineTo(hx + 20.8, hy + 3 + jaw * 0.8); ctx.lineTo(hx + 20, hy + 6.4 + jaw * 0.8);
+    ctx.fill();
+  }
+
   const head = () => {
     ctx.beginPath();
-    ctx.moveTo(hx - 13, hy + 2);
-    ctx.bezierCurveTo(hx - 14, hy - 10, hx - 4, hy - 15, hx + 6, hy - 12);
-    ctx.bezierCurveTo(hx + 10, hy - 11, hx + 11, hy - 7, hx + 13, hy - 6);
-    ctx.bezierCurveTo(hx + 19, hy - 6, hx + 24, hy - 5, hx + 25, hy);
-    ctx.bezierCurveTo(hx + 26, hy + 5, hx + 24, hy + 8, hx + 22, hy + 9);
-    ctx.bezierCurveTo(hx + 22, hy + 14, hx + 18, hy + 16, hx + 12, hy + 15); // lógó pofazacskó
-    ctx.bezierCurveTo(hx + 4, hy + 16, hx - 8, hy + 13, hx - 13, hy + 2);
+    ctx.moveTo(hx - 10, hy + 6);
+    ctx.bezierCurveTo(hx - 13, hy - 2, hx - 8, hy - 9, hx, hy - 9);
+    ctx.bezierCurveTo(hx + 5, hy - 9, hx + 8, hy - 6, hx + 11, hy - 4);
+    ctx.bezierCurveTo(hx + 16, hy - 3, hx + 22, hy - 2, hx + 26, hy - 1);
+    ctx.bezierCurveTo(hx + 28, hy, hx + 28, hy + 3, hx + 26, hy + 4);
+    ctx.bezierCurveTo(hx + 22, hy + 6, hx + 16, hy + 8, hx + 10, hy + 9);
+    ctx.bezierCurveTo(hx + 4, hy + 10, hx - 6, hy + 10, hx - 10, hy + 6);
     ctx.closePath();
   };
-  const g = ctx.createLinearGradient(0, hy - 14, 0, hy + 16);
-  g.addColorStop(0, DOG.top);
-  g.addColorStop(0.7, DOG.mid);
-  g.addColorStop(1, DOG.low);
+  const g = ctx.createLinearGradient(0, hy - 9, 0, hy + 10);
+  g.addColorStop(0, DOG.tanLight);
+  g.addColorStop(1, DOG.tanDark);
   ctx.fillStyle = g;
   head();
   ctx.fill();
   ctx.save();
   head();
   ctx.clip();
-  furStrokes(ctx, hx - 14, hy - 15, 40, 31, 1.6, Math.PI - 0.1, 'rgba(60,30,10,0.22)', 'rgba(255,220,180,0.18)', 60);
-  // sötét maszk a pofán
-  const mg = ctx.createLinearGradient(hx + 6, 0, hx + 16, 0);
-  mg.addColorStop(0, 'rgba(43,29,22,0)');
-  mg.addColorStop(1, 'rgba(43,29,22,0.92)');
+  // sötét koponyatető és pofamaszk
+  ctx.fillStyle = DOG.saddleEdge;
+  ell(ctx, hx - 3, hy - 8, 12, 5);
+  ctx.fill();
+  const mg = ctx.createLinearGradient(hx + 8, 0, hx + 20, 0);
+  mg.addColorStop(0, 'rgba(42,31,25,0)');
+  mg.addColorStop(1, 'rgba(42,31,25,0.9)');
   ctx.fillStyle = mg;
-  ctx.fillRect(hx + 4, hy - 12, 24, 30);
-  // homlokráncok
-  ctx.strokeStyle = 'rgba(60,30,10,0.45)';
-  ctx.lineWidth = 0.8;
-  for (let k = 0; k < 3; k++) {
-    ctx.beginPath();
-    ctx.moveTo(hx - 2 + k * 2, hy - 11 + k * 0.5);
-    ctx.quadraticCurveTo(hx + 3 + k * 2, hy - 13 + k, hx + 8 + k, hy - 10 + k);
-    ctx.stroke();
-  }
+  ctx.fillRect(hx + 6, hy - 9, 24, 20);
+  // cser szemöldökfolt
+  ctx.fillStyle = 'rgba(232,186,128,0.85)';
+  ell(ctx, hx + 6, hy - 6.5, 2.4, 1.4, -0.2);
+  ctx.fill();
+  furStrokes(ctx, hx - 13, hy - 10, 40, 21, 1.5, Math.PI - 0.08, 'rgba(50,30,15,0.22)', 'rgba(255,225,185,0.18)', 60);
   ctx.restore();
-  ctx.strokeStyle = 'rgba(30,15,5,0.4)';
-  ctx.lineWidth = 0.7;
+  ctx.strokeStyle = 'rgba(30,18,10,0.4)';
+  ctx.lineWidth = 0.6;
   head();
   ctx.stroke();
+
   // orr
-  ctx.fillStyle = '#121010';
-  ell(ctx, hx + 24, hy - 1.5, 3.6, 3);
+  ctx.fillStyle = DOG.nose;
+  ell(ctx, hx + 26, hy + 0.6, 3, 2.5);
   ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,0.35)';
-  ell(ctx, hx + 24.5, hy - 2.8, 1.2, 0.7);
+  ell(ctx, hx + 26.3, hy - 0.6, 1, 0.5);
   ctx.fill();
-  if (barking) {
-    ctx.fillStyle = '#3a0f12';
+  // szájvonal
+  if (!bark) {
+    ctx.strokeStyle = 'rgba(20,12,8,0.7)';
+    ctx.lineWidth = 0.7;
     ctx.beginPath();
-    ctx.moveTo(hx + 23, hy + 6);
-    ctx.quadraticCurveTo(hx + 18, hy + 20, hx + 6, hy + 14);
-    ctx.lineTo(hx + 8, hy + 9);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#e07b86';
-    ell(ctx, hx + 14, hy + 15, 5, 2.5, 0.3);
-    ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.moveTo(hx + 20, hy + 7); ctx.lineTo(hx + 19, hy + 10.5); ctx.lineTo(hx + 18, hy + 7.3);
+    ctx.moveTo(hx + 25, hy + 3.6);
+    ctx.quadraticCurveTo(hx + 16, hy + 7.5, hx + 9, hy + 6.5);
+    ctx.stroke();
+  }
+  // bajuszpontok
+  ctx.fillStyle = 'rgba(20,12,8,0.5)';
+  for (const [dx, dy] of [[19, 2], [21, 3], [17, 3.4]]) {
+    ell(ctx, hx + dx, hy + dy, 0.35, 0.35);
     ctx.fill();
   }
+
   // szem
-  if (asleep) {
+  const ex = hx + 7;
+  const ey = hy - 3.4;
+  if (sleep) {
     ctx.strokeStyle = '#1e120b';
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 0.9;
     ctx.beginPath();
-    ctx.arc(hx + 5, hy - 5, 3, 0.25, Math.PI - 0.25);
+    ctx.moveTo(ex - 2.6, ey);
+    ctx.quadraticCurveTo(ex, ey + 1.6, ex + 2.6, ey - 0.2);
     ctx.stroke();
   } else {
-    ctx.fillStyle = '#efe0c8';
-    ell(ctx, hx + 6, hy - 5, 3.2, 2.6);
-    ctx.fill();
-    ctx.fillStyle = '#2a170c';
-    ell(ctx, hx + 6.6, hy - 5, 2, 2.2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ell(ctx, hx + 7.3, hy - 5.8, 0.6, 0.6);
-    ctx.fill();
-    // mérges szemöldök
-    ctx.strokeStyle = '#3a2210';
-    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(hx + 1.5, hy - 9.5);
-    ctx.lineTo(hx + 10, hy - 7);
-    ctx.stroke();
+    ctx.moveTo(ex - 2.8, ey + 0.3);
+    ctx.quadraticCurveTo(ex, ey - 2.4, ex + 2.8, ey - 0.3);
+    ctx.quadraticCurveTo(ex, ey + 2, ex - 2.8, ey + 0.3);
+    ctx.closePath();
+    ctx.fillStyle = '#5a3414';
+    ctx.fill();
+    ctx.fillStyle = '#120a06';
+    ell(ctx, ex + 0.3, ey - 0.1, 1.2, 1.3);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ell(ctx, ex + 0.9, ey - 0.8, 0.45, 0.45);
+    ctx.fill();
+    if (bark) {
+      ctx.strokeStyle = '#1e120b';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(ex - 3, ey - 2.6);
+      ctx.lineTo(ex + 3, ey - 1.2);
+      ctx.stroke();
+    }
   }
-  // közeli lógó fül
-  ctx.fillStyle = DOG.low;
+
+  // közeli fül
+  ctx.fillStyle = DOG.saddle;
   ctx.beginPath();
-  ctx.moveTo(hx - 7, hy - 11);
-  ctx.bezierCurveTo(hx - 1, hy - 13, hx + 1, hy - 6, hx - 2, hy + 3);
-  ctx.bezierCurveTo(hx - 5, hy + 5, hx - 9, hy + 1, hx - 10, hy - 4);
+  if (sleep) {
+    ctx.moveTo(hx - 4, hy - 7); ctx.quadraticCurveTo(hx - 12, hy - 11, hx - 18, hy - 6); ctx.lineTo(hx + 2, hy - 4);
+  } else {
+    ctx.moveTo(hx - 6, hy - 6.5); ctx.quadraticCurveTo(hx - 7, hy - 17, hx - 3.5, hy - 24); ctx.quadraticCurveTo(hx + 1.5, hy - 16, hx + 2, hy - 8);
+  }
   ctx.closePath();
   ctx.fill();
+  if (!sleep) {
+    ctx.fillStyle = 'rgba(150,95,70,0.8)';
+    ctx.beginPath();
+    ctx.moveTo(hx - 4.5, hy - 8); ctx.quadraticCurveTo(hx - 5, hy - 16, hx - 3.4, hy - 20); ctx.quadraticCurveTo(hx, hy - 14, hx + 0.5, hy - 8.5);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function dogCollarBand(ctx: Ctx, x: number, y: number, rot: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.fillStyle = '#a3222b';
+  ctx.beginPath();
+  ctx.roundRect(-3, -11, 6, 22, 2.5);
+  ctx.fill();
+  ctx.fillStyle = '#d4d9df';
+  for (let k = 0; k < 3; k++) {
+    ctx.beginPath();
+    ctx.moveTo(-3, -8 + k * 7); ctx.lineTo(-6.5, -6.5 + k * 7); ctx.lineTo(-3, -5 + k * 7);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#e1c25a';
+  ell(ctx, 1, 10, 2, 2.4);
+  ctx.fill();
+  ctx.restore();
+}
+
+function dogTail(ctx: Ctx, base: P, angleAt: (u: number) => number, len: number): void {
+  const pts = tailPoints(base, 10, len, angleAt);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const u = i / (pts.length - 1);
+    const r = 4.6 - u * 1.6 + Math.sin(u * Math.PI) * 1.2;
+    ctx.fillStyle = u < 0.6 ? DOG.saddle : '#3a2a20';
+    capsule(ctx, pts[i].x, pts[i].y, r, pts[i + 1].x, pts[i + 1].y, r - 0.15);
+  }
+  // világosabb alsó szőr a farok alján
+  ctx.fillStyle = 'rgba(192,138,82,0.55)';
+  for (let i = 1; i < pts.length - 2; i++) {
+    ell(ctx, pts[i].x, pts[i].y + 2.2, 2.6, 1.4);
+    ctx.fill();
+  }
 }
 
 function drawDogStanding(ctx: Ctx, d: Dog, emissive: boolean): void {
   const moving = Math.abs(d.vx) > 1;
-  const ph = d.anim * 13;
-  const bob = moving ? Math.sin(ph * 2) * 1.6 : Math.sin(d.anim * 3) * 0.6;
+  const run = Math.abs(d.vx) > 150;
+  const ph = d.anim * (run ? 13 : 8);
+  const bob = moving ? Math.sin(ph * 2) * (run ? 1.6 : 0.8) : Math.sin(d.anim * 3) * 0.5;
   const o = bob;
-  const barking = d.barkCd > 0.4;
-  const hx = 54;
-  const hy = -62 + o + (barking ? -2 : 0);
+  const bark = d.barkCd > 0.4;
+  const hx = 48;
+  const hy = -62 + o + (bark ? -1.5 : 0);
 
   if (emissive) {
-    ctx.fillStyle = '#ff7a50';
-    ctx.shadowColor = '#ff6a40';
-    ctx.shadowBlur = 7;
-    ell(ctx, hx + 6.6, hy - 5, 1.6, 1.6);
+    ctx.fillStyle = '#ffb070';
+    ctx.shadowColor = '#ff8a40';
+    ctx.shadowBlur = 6;
+    ell(ctx, hx + 7.3, hy - 3.5, 1.2, 1.2);
     ctx.fill();
     ctx.shadowBlur = 0;
     return;
   }
 
-  const sh = ctx.createRadialGradient(0, 0, 2, 0, 0, 60);
+  const sh = ctx.createRadialGradient(0, 0, 2, 0, 0, 56);
   sh.addColorStop(0, 'rgba(0,0,0,0.4)');
   sh.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = sh;
-  ell(ctx, 4, 0, 60, 4.5);
+  ell(ctx, 0, 0, 56, 4);
   ctx.fill();
 
-  // farok – mereven felfelé, rezeg
-  ctx.fillStyle = DOG.mid;
-  const tail = tailPoints({ x: -46, y: -50 + o }, 6, 22, (u) => Math.PI + 1.0 + u * 0.4 + Math.sin(d.anim * 25) * 0.12);
-  for (let i = 0; i < tail.length - 1; i++) capsule(ctx, tail[i].x, tail[i].y, 3.6 - i * 0.4, tail[i + 1].x, tail[i + 1].y, 3.2 - i * 0.4);
+  // bozontos farok: izgalomban felemelve, csóválva
+  dogTail(ctx, { x: -44, y: -47 + o }, (u) => Math.PI + 0.35 + u * 0.35 + Math.sin(d.anim * 18) * 0.15, 30);
 
-  const shoulder = { x: 28, y: -42 + o };
-  const hip = { x: -36, y: -46 + o };
+  const stride = run ? 13 : 8;
+  const lift = run ? 8 : 5;
+  const shoulder = { x: 26, y: -42 + o };
+  const hip = { x: -32, y: -44 + o };
   const front = (phase: number, col: string, paw: string) => {
-    const g = gait(phase, 13, 8, moving);
+    const g = gait(phase, stride, lift, moving);
     const foot = { x: 30 + g.x, y: g.y };
-    const elbow = ik(shoulder, foot, 20, 23, true);
+    const elbow = ik(shoulder, foot, 19, 24, true);
     ctx.fillStyle = col;
-    capsule(ctx, shoulder.x, shoulder.y, 8, elbow.x, elbow.y, 5);
-    capsule(ctx, elbow.x, elbow.y, 5, foot.x, foot.y - 3, 4);
+    capsule(ctx, shoulder.x, shoulder.y, 6.5, elbow.x, elbow.y, 4.2);
+    capsule(ctx, elbow.x, elbow.y, 4, foot.x, foot.y - 2.6, 3.3);
     ctx.fillStyle = paw;
-    ell(ctx, foot.x + 2, foot.y - 2.5, 5.5, 3);
+    ell(ctx, foot.x + 1.8, foot.y - 2.3, 4.8, 2.6);
     ctx.fill();
   };
   const hind = (phase: number, col: string, paw: string) => {
-    const g = gait(phase, 13, 8, moving);
-    const knee = { x: -28 + g.x * 0.3, y: -26 + o };
+    const g = gait(phase, stride, lift, moving);
+    const knee = { x: -24 + g.x * 0.3, y: -28 + o };
     const foot = { x: -34 + g.x, y: g.y };
-    const hock = ik(knee, foot, 13, 14, true);
+    const hock = ik(knee, foot, 13, 15, true);
     ctx.fillStyle = col;
-    capsule(ctx, hip.x, hip.y, 13, knee.x, knee.y, 7);
-    capsule(ctx, knee.x, knee.y, 6, hock.x, hock.y, 4);
-    capsule(ctx, hock.x, hock.y, 4, foot.x, foot.y - 3, 3.6);
+    capsule(ctx, hip.x, hip.y, 10, knee.x, knee.y, 5.5);
+    capsule(ctx, knee.x, knee.y, 4.6, hock.x, hock.y, 3.4);
+    capsule(ctx, hock.x, hock.y, 3.3, foot.x, foot.y - 2.6, 3.1);
     ctx.fillStyle = paw;
-    ell(ctx, foot.x + 2, foot.y - 2.5, 5, 3);
+    ell(ctx, foot.x + 1.8, foot.y - 2.3, 4.6, 2.5);
     ctx.fill();
   };
-  hind(ph, DOG.far, '#5a3518');
-  front(ph + Math.PI, DOG.far, '#5a3518');
+  hind(ph, DOG.far, '#7a5230');
+  front(ph + Math.PI, DOG.far, '#7a5230');
 
+  // törzs nyakkal együtt (a fej takarja a nyak tetejét)
   const torso = () => {
     ctx.beginPath();
-    ctx.moveTo(-48, -46 + o);
-    ctx.bezierCurveTo(-50, -60 + o, -30, -63 + o, -6, -61 + o);
-    ctx.bezierCurveTo(14, -60 + o, 30, -61 + o, 38, -55 + o);
-    ctx.bezierCurveTo(46, -45 + o, 40, -28 + o, 28, -26 + o);
-    ctx.bezierCurveTo(14, -27 + o, 0, -32 + o, -18, -32 + o);
-    ctx.bezierCurveTo(-34, -32 + o, -47, -35 + o, -48, -46 + o);
+    ctx.moveTo(-44, -40 + o);
+    ctx.bezierCurveTo(-46, -52 + o, -34, -56 + o, -18, -54 + o);
+    ctx.bezierCurveTo(-2, -52 + o, 14, -54 + o, 22, -56 + o);
+    ctx.bezierCurveTo(28, -58 + o, hx - 13, hy - 2, hx - 6, hy - 6);
+    ctx.lineTo(hx + 2, hy + 8);
+    ctx.bezierCurveTo(hx - 2, hy + 17, 40, -42 + o, 38, -33 + o);
+    ctx.bezierCurveTo(36, -25 + o, 28, -23 + o, 20, -25 + o);
+    ctx.bezierCurveTo(6, -27 + o, -6, -31 + o, -18, -31 + o);
+    ctx.bezierCurveTo(-30, -31 + o, -42, -32 + o, -44, -40 + o);
     ctx.closePath();
   };
-  const fg = ctx.createLinearGradient(0, -63 + o, 0, -26 + o);
-  fg.addColorStop(0, DOG.top);
-  fg.addColorStop(0.55, DOG.mid);
-  fg.addColorStop(1, DOG.low);
+  const fg = ctx.createLinearGradient(0, hy, 0, -24 + o);
+  fg.addColorStop(0, DOG.tanLight);
+  fg.addColorStop(0.6, DOG.tan);
+  fg.addColorStop(1, DOG.tanDark);
   ctx.fillStyle = fg;
   torso();
   ctx.fill();
   ctx.save();
   torso();
   ctx.clip();
-  furStrokes(ctx, -50, -63 + o, 92, 37, 2, Math.PI - 0.15, 'rgba(60,30,10,0.22)', 'rgba(255,220,180,0.18)');
-  // bordák és izmok halvány árnyéka
-  ctx.strokeStyle = 'rgba(60,30,10,0.22)';
-  ctx.lineWidth = 1.2;
-  for (let k = 0; k < 4; k++) {
+  // sötét "nyereg" a háton és a nyak tetején
+  ctx.fillStyle = DOG.saddle;
+  ctx.beginPath();
+  ctx.moveTo(-46, -44 + o);
+  ctx.bezierCurveTo(-40, -58 + o, 10, -60 + o, 26, -60 + o);
+  ctx.bezierCurveTo(hx - 12, hy - 8, hx - 4, hy - 8, hx - 4, hy - 4);
+  ctx.bezierCurveTo(hx - 10, hy + 2, 26, -48 + o, 18, -44 + o);
+  ctx.bezierCurveTo(4, -40 + o, -20, -44 + o, -34, -38 + o);
+  ctx.closePath();
+  ctx.fill();
+  furStrokes(ctx, -46, Math.min(-58 + o, hy - 6), hx + 6, 36, 2.6, Math.PI - 0.15, 'rgba(40,25,15,0.3)', 'rgba(255,220,170,0.2)');
+  // bordák, comb izomzata
+  ctx.strokeStyle = 'rgba(70,40,18,0.25)';
+  ctx.lineWidth = 1;
+  for (let k = 0; k < 3; k++) {
     ctx.beginPath();
-    ctx.moveTo(8 + k * 6, -50 + o);
-    ctx.quadraticCurveTo(4 + k * 6, -40 + o, 8 + k * 6, -32 + o);
+    ctx.moveTo(6 + k * 6, -44 + o);
+    ctx.quadraticCurveTo(3 + k * 6, -36 + o, 6 + k * 6, -29 + o);
     ctx.stroke();
   }
-  // fehér mellfolt
-  ctx.fillStyle = DOG.white;
-  ell(ctx, 36, -38 + o, 7, 12, -0.3);
+  ctx.fillStyle = 'rgba(80,50,25,0.25)';
+  ell(ctx, -32, -40 + o, 11, 9);
   ctx.fill();
   ctx.restore();
-  ctx.strokeStyle = 'rgba(30,15,5,0.4)';
-  ctx.lineWidth = 0.8;
+  ctx.strokeStyle = 'rgba(30,18,10,0.4)';
+  ctx.lineWidth = 0.7;
   torso();
   ctx.stroke();
 
-  hind(ph + Math.PI, DOG.mid, '#efe6d8');
-  front(ph, DOG.mid, '#efe6d8');
+  hind(ph + Math.PI, DOG.tan, DOG.tanLight);
+  front(ph, DOG.tan, DOG.tanLight);
 
-  // nyak + nyakörv tüskékkel
-  ctx.fillStyle = DOG.mid;
-  capsule(ctx, 32, -50 + o, 12, hx - 6, hy + 4, 11);
-  ctx.fillStyle = '#b3262e';
-  capsule(ctx, 36, -66 + o, 2.8, 42, -46 + o, 2.8);
-  ctx.fillStyle = '#d8dde3';
-  for (let k = 0; k < 4; k++) {
-    const y = -63 + o + k * 4.5;
-    const x = 37 + k * 1.4;
-    ctx.beginPath();
-    ctx.moveTo(x - 2, y); ctx.lineTo(x - 6, y + 1.6); ctx.lineTo(x - 2, y + 3);
-    ctx.fill();
-  }
-  dogHead(ctx, hx, hy, barking, false);
+  dogCollarBand(ctx, hx - 10, hy + 4, -0.45);
+  dogHead(ctx, hx, hy, bark ? 'bark' : 'awake', d.anim);
 }
 
 function drawDogSleeping(ctx: Ctx, d: Dog, emissive: boolean): void {
@@ -967,68 +1064,88 @@ function drawDogSleeping(ctx: Ctx, d: Dog, emissive: boolean): void {
     for (let i = 0; i < 3; i++) {
       const k = (d.anim * 0.6 + i / 3) % 1;
       ctx.globalAlpha = 1 - k;
-      ctx.fillText('z', 44 * d.facing + k * 22 * d.facing, -38 - k * 40 - i * 2);
+      ctx.fillText('z', 44 * d.facing + k * 22 * d.facing, -34 - k * 40 - i * 2);
     }
     ctx.globalAlpha = 1;
     return;
   }
   const br = Math.sin(d.anim * 1.6);
-  const sh = ctx.createRadialGradient(0, 0, 2, 0, 0, 64);
+  const hx = 42;
+  const hy = -13;
+
+  const sh = ctx.createRadialGradient(0, 0, 2, 0, 0, 62);
   sh.addColorStop(0, 'rgba(0,0,0,0.4)');
   sh.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = sh;
-  ell(ctx, 0, 0, 64, 5);
+  ell(ctx, 0, 0, 62, 4.5);
   ctx.fill();
 
-  // farok a föld mentén
-  ctx.fillStyle = DOG.mid;
-  capsule(ctx, -50, -10, 3.5, -66, -4, 2.6);
-  // hátsó lábak összehúzva
+  // farok maga köré kunkorítva
+  dogTail(ctx, { x: -48, y: -10 }, (u) => Math.PI - 0.1 - u * 1.9, 30);
+
+  // túloldali hátsó mancs
   ctx.fillStyle = DOG.far;
-  ell(ctx, -36, -6, 14, 6);
-  ctx.fill();
+  capsule(ctx, -30, -5, 5, -10, -3, 3.4);
 
   const torso = () => {
     ctx.beginPath();
-    ctx.moveTo(-52, -12);
-    ctx.bezierCurveTo(-54, -28 - br, -30, -34 - br * 1.5, -4, -33 - br);
-    ctx.bezierCurveTo(16, -32 - br, 30, -26, 32, -16);
-    ctx.bezierCurveTo(32, -6, 22, -1, 8, -1);
-    ctx.lineTo(-40, -1);
-    ctx.bezierCurveTo(-50, -1, -52, -6, -52, -12);
+    ctx.moveTo(-52, -6);
+    ctx.bezierCurveTo(-56, -22 - br, -40, -32 - br, -18, -31 - br);
+    ctx.bezierCurveTo(0, -30 - br, 14, -30, 22, -28);
+    ctx.bezierCurveTo(30, -27, hx - 12, hy - 6, hx - 6, hy - 6);
+    ctx.lineTo(hx, hy + 8);
+    ctx.bezierCurveTo(hx - 6, hy + 12, 28, -3, 22, -1.5);
+    ctx.lineTo(-44, -1);
+    ctx.bezierCurveTo(-51, -1, -53, -3, -52, -6);
     ctx.closePath();
   };
-  const fg = ctx.createLinearGradient(0, -34, 0, 0);
-  fg.addColorStop(0, DOG.top);
-  fg.addColorStop(0.6, DOG.mid);
-  fg.addColorStop(1, DOG.low);
+  const fg = ctx.createLinearGradient(0, -33, 0, 0);
+  fg.addColorStop(0, DOG.tanLight);
+  fg.addColorStop(0.6, DOG.tan);
+  fg.addColorStop(1, DOG.tanDark);
   ctx.fillStyle = fg;
   torso();
   ctx.fill();
   ctx.save();
   torso();
   ctx.clip();
-  furStrokes(ctx, -54, -34, 88, 34, 2, Math.PI - 0.15, 'rgba(60,30,10,0.22)', 'rgba(255,220,180,0.18)');
-  ctx.fillStyle = 'rgba(80,45,20,0.3)';
-  ell(ctx, -34, -14, 15, 12);
+  ctx.fillStyle = DOG.saddle;
+  ctx.beginPath();
+  ctx.moveTo(-54, -10);
+  ctx.bezierCurveTo(-50, -34 - br, 0, -36 - br, 24, -30);
+  ctx.bezierCurveTo(32, -28, hx - 8, hy - 8, hx - 4, hy - 6);
+  ctx.bezierCurveTo(hx - 12, hy - 2, 20, -20, 8, -20);
+  ctx.bezierCurveTo(-10, -20 - br * 0.5, -36, -22, -48, -12);
+  ctx.closePath();
+  ctx.fill();
+  furStrokes(ctx, -56, -34, 96, 34, 2.4, Math.PI - 0.15, 'rgba(40,25,15,0.3)', 'rgba(255,220,170,0.18)');
+  // összehúzott hátsó comb
+  ctx.fillStyle = 'rgba(160,110,60,0.55)';
+  ell(ctx, -32, -12, 13, 10);
   ctx.fill();
   ctx.restore();
-  ctx.strokeStyle = 'rgba(30,15,5,0.4)';
-  ctx.lineWidth = 0.8;
+  ctx.strokeStyle = 'rgba(30,18,10,0.4)';
+  ctx.lineWidth = 0.7;
   torso();
   ctx.stroke();
-  // mellső lábak előrenyújtva, rajtuk a fej
-  ctx.fillStyle = DOG.mid;
-  capsule(ctx, 20, -8, 6, 56, -4, 4.5);
-  ctx.fillStyle = DOG.white;
-  ell(ctx, 58, -3.5, 5.5, 3.2);
+
+  // közeli hátsó mancs előre húzva
+  ctx.fillStyle = DOG.tan;
+  capsule(ctx, -24, -4, 5, -6, -2.6, 3.4);
+  ctx.fillStyle = DOG.tanLight;
+  ell(ctx, -4, -2.6, 4.4, 2.4);
   ctx.fill();
-  // nyakörv
-  ctx.fillStyle = '#b3262e';
-  capsule(ctx, 28, -26, 2.6, 30, -10, 2.6);
+  // mellső lábak előrenyújtva, rajtuk a fej
+  ctx.fillStyle = DOG.tan;
+  capsule(ctx, 18, -6, 5.5, 58, -3.4, 3.6);
+  ctx.fillStyle = DOG.tanLight;
+  ell(ctx, 60, -3, 5, 2.8);
+  ctx.fill();
+
+  dogCollarBand(ctx, hx - 9, hy + 2, -1.1);
   ctx.save();
-  ctx.translate(44, -14);
-  ctx.rotate(0.12);
-  dogHead(ctx, 0, 0, false, true);
+  ctx.translate(hx, hy);
+  ctx.rotate(0.08);
+  dogHead(ctx, 0, 0, 'sleep', d.anim);
   ctx.restore();
 }
