@@ -1,0 +1,16 @@
+{
+  "//": "A core réteg platformfüggetlen: DOM nélkül kell lefordulnia (Android-port miatt).",
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2020"],
+    "types": [],
+    "strict": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": ["src/core"]
+}
