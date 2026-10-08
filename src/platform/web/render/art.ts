@@ -451,6 +451,61 @@ export function drawHidingFront(ctx: Ctx, s: HidingSpotDef, t: number): void {
 export function drawInteractable(ctx: Ctx, it: Interactable, active: boolean, groundY: number): void {
   const { x, y, w, h } = it;
   switch (it.kind) {
+    case 'flowerpot':
+      if (it.used && !it.falling) {
+        // cserépdarabok és kiszóródott föld
+        ctx.fillStyle = '#4a3322';
+        ell(ctx, x + w / 2, y + h - 1, 12, 2.6);
+        ctx.fill();
+        ctx.fillStyle = '#b55a33';
+        for (const [dx, dy, r] of [[-9, -2, 0.4], [-2, -3, -0.6], [6, -1.5, 0.9], [11, -1, 0.2]]) {
+          ctx.save();
+          ctx.translate(x + w / 2 + dx, y + h + dy);
+          ctx.rotate(r);
+          ctx.fillRect(-3, -1.5, 6, 3);
+          ctx.restore();
+        }
+        ctx.strokeStyle = '#3f7a2f';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x + w / 2 + 2, y + h - 1);
+        ctx.quadraticCurveTo(x + w / 2 + 9, y + h - 4, x + w / 2 + 14, y + h - 2);
+        ctx.stroke();
+        ctx.fillStyle = '#d23a4a';
+        ell(ctx, x + w / 2 + 15, y + h - 2.5, 2.6, 2);
+        ctx.fill();
+        break;
+      }
+      ctx.save();
+      ctx.translate(x + w / 2, y + h / 2);
+      ctx.rotate(it.rot);
+      ctx.strokeStyle = '#3f7a2f';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -h / 2 + 2);
+      ctx.quadraticCurveTo(2, -h / 2 - 6, -1, -h / 2 - 12);
+      ctx.stroke();
+      ctx.fillStyle = '#4c8f37';
+      ell(ctx, 3, -h / 2 - 5, 3.5, 1.6, -0.5);
+      ctx.fill();
+      ctx.fillStyle = '#d23a4a';
+      for (let i = 0; i < 5; i++) {
+        const a = (i * Math.PI * 2) / 5;
+        ell(ctx, -1 + Math.cos(a) * 2.6, -h / 2 - 12 + Math.sin(a) * 2.6, 2, 1.3, a);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#f2c230';
+      ell(ctx, -1, -h / 2 - 12, 1.3, 1.3);
+      ctx.fill();
+      ctx.fillStyle = '#b55a33';
+      ctx.beginPath();
+      ctx.moveTo(-w / 2, -h / 2 + 4); ctx.lineTo(w / 2, -h / 2 + 4); ctx.lineTo(w / 2 - 3, h / 2); ctx.lineTo(-w / 2 + 3, h / 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#c8673d';
+      ctx.fillRect(-w / 2 - 1, -h / 2, w + 2, 5);
+      ctx.restore();
+      break;
     case 'can':
       ctx.save();
       ctx.translate(x + w / 2, y + h / 2);

@@ -34,7 +34,7 @@ export interface HidingSpotDef extends Rect { kind: HidingKind; }
 
 export interface PickupDef { x: number; y: number; kind: 'cheese'; }
 
-export type InteractKind = 'can' | 'switch' | 'crossButton';
+export type InteractKind = 'can' | 'flowerpot' | 'switch' | 'crossButton';
 export interface InteractableDef {
   id: string;
   kind: InteractKind;

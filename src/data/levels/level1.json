@@ -60,6 +60,7 @@
   ],
   "interactables": [
     { "id": "can1", "kind": "can", "x": 758, "y": 296, "dir": -1 },
+    { "id": "pot1", "kind": "flowerpot", "x": 2770, "y": 320, "dir": -1 },
     { "id": "switch1", "kind": "switch", "x": 1030, "y": 250, "target": "lamp2" },
     { "id": "btn1", "kind": "crossButton", "x": 1550, "y": 340, "target": "road1" }
   ],

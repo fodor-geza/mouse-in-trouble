@@ -105,6 +105,13 @@ export class Renderer {
           }
           this.toast(i18n.t(e.on ? 'toast.lightOn' : 'toast.lightOff'), p.cx, p.y - 20);
           break;
+        case 'growl': {
+          const d = world.dogs.find((k) => Math.abs(k.cx - e.x) < 1);
+          const hx = d ? d.cx + d.facing * 50 : e.x;
+          const hy = d && (d.state === 'sleep' || d.state === 'waking') ? d.y + 30 : (d?.y ?? 400) - 10;
+          this.toast('Grrr…', hx, hy, 1.2);
+          break;
+        }
         case 'canDrop':
           this.shake = Math.max(this.shake, 4);
           break;

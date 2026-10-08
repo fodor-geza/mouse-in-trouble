@@ -53,6 +53,7 @@ export type GameStatus = 'playing' | 'dying' | 'won' | 'gameOver';
 
 const INTERACT_SIZE: Record<InteractKind, [number, number]> = {
   can: [14, 20],
+  flowerpot: [16, 18],
   switch: [24, 34],
   crossButton: [16, 22],
 };
@@ -154,7 +155,7 @@ export class World {
   }
 
   isUsable(it: Interactable): boolean {
-    if (it.kind === 'can') return !it.used;
+    if (it.kind === 'can' || it.kind === 'flowerpot') return !it.used;
     if (it.kind === 'crossButton') {
       const road = this.roads.find((r) => r.def.id === it.def.target);
       return !!road && road.stopTimer <= 0;
@@ -316,6 +317,7 @@ export class World {
   private interact(it: Interactable): void {
     switch (it.kind) {
       case 'can':
+      case 'flowerpot':
         it.used = true;
         it.falling = true;
         it.onGround = false;
@@ -492,12 +494,15 @@ export class World {
       it.vy += PLAYER.gravity * dt;
       it.rot += it.vx * dt * 0.05;
       const landed = moveBody(it, this.solids, dt);
+      // keskeny párkányon / kerítés tetején tovább gurul, csak a végén esik le
+      const support = landed ? this.solids.find((s) => rectsOverlap({ x: it.x, y: it.y + 1, w: it.w, h: it.h }, s)) : undefined;
+      if (landed && support?.oneWay) continue;
       if (landed) {
         it.falling = false;
         it.vx = 0;
-        it.rot = Math.PI / 2;
+        it.rot = it.kind === 'flowerpot' ? 0 : Math.PI / 2;
         this.addNoise(it.x + it.w / 2, it.y + it.h, 480, 1.2, true);
-        this.emit({ type: 'canDrop', x: it.x + it.w / 2, y: it.y + it.h });
+        this.emit({ type: 'canDrop', x: it.x + it.w / 2, y: it.y + it.h, material: it.kind === 'flowerpot' ? 'clay' : 'metal' });
       }
     }
   }

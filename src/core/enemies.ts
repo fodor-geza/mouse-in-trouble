@@ -217,7 +217,7 @@ export class Cat {
   }
 }
 
-export type DogState = 'sleep' | 'waking' | 'chase' | 'bark' | 'return';
+export type DogState = 'sleep' | 'waking' | 'investigate' | 'chase' | 'bark' | 'return';
 
 export class Dog {
   readonly kind = 'dog';
@@ -234,7 +234,14 @@ export class Dog {
   timer = 0;
   lost = 0;
   barkCd = 0;
+  growlCd = 0;
+  barkCount = 0;
   anim = 0;
+  /** Szimatolás célpontja (pl. leesett cserép). */
+  targetX = 0;
+  noiseX = 0;
+  /** Háta mögötti zaj gyűlik – ha sok, megfordul. */
+  alert = 0;
 
   constructor(def: EnemyDef, groundY: number) {
     this.anchor = def.x;
@@ -245,35 +252,77 @@ export class Dog {
 
   get cx(): number { return this.x + this.w / 2; }
 
+  private growl(w: World): void {
+    if (this.growlCd > 0) return;
+    this.growlCd = 3.5;
+    w.emit({ type: 'growl', x: this.cx });
+  }
+
   private bark(w: World): void {
     if (this.barkCd > 0) return;
     this.barkCd = 0.7;
+    // minden harmadik "ugatás" helyett mély morgás – élethűbb ritmus
+    if (++this.barkCount % 3 === 0) {
+      this.barkCd = 1.2;
+      this.growlCd = 0;
+      this.growl(w);
+      return;
+    }
     w.emit({ type: 'bark', x: this.cx });
+    // amount 0: a saját ugatása nem ébreszti/vonja el önmagát, de a macskák meghallják
     w.addNoise(this.cx, this.y + 20, 320, 0, true);
   }
 
   update(dt: number, w: World): void {
     this.anim += dt;
     this.barkCd -= dt;
+    this.growlCd -= dt;
+    this.alert = Math.max(0, this.alert - 0.5 * dt);
     const p = w.player;
+    const lo = this.anchor - this.chain;
+    const hi = this.anchor + this.chain;
 
     for (const n of w.noises) {
       const nd = dist(n.x, n.y, this.cx, this.y + 30);
-      if (nd < n.r) this.wake += n.amount * w.diff.dogWake * (1 - (0.5 * nd) / n.r);
+      if (nd >= n.r || n.amount <= 0) continue;
+      const k = 1 - (0.5 * nd) / n.r;
+      if (this.state === 'sleep') this.wake += n.amount * w.diff.dogWake * k;
+      if (n.impulse && this.state !== 'chase') {
+        // hirtelen zaj (leeső cserép, nagy esés): odarohan megnézni
+        this.state = 'investigate';
+        this.targetX = clamp(n.x, lo, hi);
+        this.noiseX = n.x;
+        this.timer = 4.5;
+        this.wake = 1;
+        this.bark(w);
+      } else if (!n.impulse && this.state !== 'sleep') {
+        this.alert += n.amount * w.diff.dogWake * k;
+        if (this.alert > 1.1) {
+          this.alert = 0;
+          this.facing = n.x < this.cx ? -1 : 1;
+          this.growl(w);
+        }
+      }
     }
 
-    const dd = Math.abs(p.cx - this.cx);
+    // Látás: csak arra lát, amerre néz – közvetlen közelről viszont mindenképp kiszimatolja.
+    const dxp = p.cx - this.cx;
+    const dd = Math.abs(dxp);
+    const ahead = Math.sign(dxp) === this.facing;
+    // A kutya a földre figyel: a magasban (kerítés tetején) lévő egeret csak üldözés közben követi.
+    const elevated = p.y + p.h < w.level.groundY - 60;
     const detect =
-      !p.hidden && !p.dead && dd < this.chain + 200 && Math.abs(p.cy - (this.y + 36)) < 150 && (w.visibility > 0.12 || dd < 110);
+      !p.hidden && !p.dead && dd < this.chain + 200 && (!elevated || this.state === 'chase') &&
+      (dd < 80 || (ahead && (w.visibility > 0.12 || dd < 130)));
 
-    const lo = this.anchor - this.chain;
-    const hi = this.anchor + this.chain;
     let goal = this.cx;
     let speed = 0;
 
     switch (this.state) {
       case 'sleep':
         this.wake = Math.max(0, this.wake - 0.06 * dt);
+        // félálomban felmorog – figyelmeztetés a játékosnak
+        if (this.wake > 0.55) this.growl(w);
         if (this.wake >= 1) {
           this.state = 'waking';
           this.timer = 0.6;
@@ -286,6 +335,17 @@ export class Dog {
           this.state = detect ? 'chase' : 'bark';
           this.timer = 3;
         }
+        break;
+      case 'investigate':
+        goal = this.targetX;
+        speed = w.diff.dogSpeed;
+        if (Math.abs(this.cx - this.targetX) < 6) {
+          speed = 0;
+          this.timer -= dt;
+          if (this.timer > 0.5 && Math.sin(this.anim * 2.3) > 0.6) this.bark(w);
+        }
+        if (detect) this.state = 'chase';
+        else if (this.timer <= 0) this.state = 'return';
         break;
       case 'chase':
         if (detect) {
@@ -324,11 +384,12 @@ export class Dog {
       this.facing = dx < 0 ? -1 : 1;
     } else {
       this.vx = 0;
-      if (this.state === 'chase' || this.state === 'bark') this.facing = p.cx < this.cx ? -1 : 1;
+      if (this.state === 'chase') this.facing = p.cx < this.cx ? -1 : 1;
+      else if (this.state === 'investigate') this.facing = this.noiseX < this.cx ? -1 : this.noiseX > this.cx ? 1 : this.facing;
     }
     this.x += this.vx * dt;
 
-    const awake = this.state === 'chase' || this.state === 'bark';
+    const awake = this.state === 'chase' || this.state === 'bark' || this.state === 'investigate';
     if (awake && !p.hidden && !p.dead && rectsOverlap({ x: this.x + 14, y: this.y + this.h - 48, w: this.w - 28, h: 48 }, p)) {
       w.kill('dog');
     }

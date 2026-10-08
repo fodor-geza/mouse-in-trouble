@@ -11,13 +11,14 @@ export type GameEvent =
   | { type: 'meow'; x: number }
   | { type: 'hiss'; x: number }
   | { type: 'bark'; x: number }
+  | { type: 'growl'; x: number }
   | { type: 'carSpawn' }
   | { type: 'horn' }
   | { type: 'caught'; by: CaughtBy }
   | { type: 'switch'; on: boolean; x: number; y: number }
   | { type: 'button' }
   | { type: 'push' }
-  | { type: 'canDrop'; x: number; y: number }
+  | { type: 'canDrop'; x: number; y: number; material: 'metal' | 'clay' }
   | { type: 'splash'; x: number; y: number }
   | { type: 'hide' }
   | { type: 'unhide' }

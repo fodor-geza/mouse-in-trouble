@@ -704,11 +704,11 @@ const DOG = {
   nose: '#141011',
 };
 
-type DogMode = 'awake' | 'bark' | 'sleep';
+type DogMode = 'awake' | 'bark' | 'pant' | 'sleep';
 
 export function dogCollar(d: Dog, groundY: number): P {
   const sleeping = d.state === 'sleep' || d.state === 'waking';
-  return sleeping ? { x: d.cx + d.facing * 34, y: groundY - 14 } : { x: d.cx + d.facing * 38, y: groundY - 58 };
+  return sleeping ? { x: d.cx + d.facing * 34, y: groundY - 14 } : { x: d.cx + d.facing * 34, y: groundY - 62 };
 }
 
 export function drawDog(ctx: Ctx, d: Dog, groundY: number, emissive = false): void {
@@ -739,10 +739,11 @@ export function drawDog(ctx: Ctx, d: Dog, groundY: number, emissive = false): vo
 }
 
 /** Ék alakú juhászfej hosszú pofával, felálló fülekkel. */
-function dogHead(ctx: Ctx, hx: number, hy: number, mode: DogMode, anim: number): void {
+function dogHead(ctx: Ctx, hx: number, hy: number, mode: DogMode, anim: number, blink = false): void {
   const sleep = mode === 'sleep';
-  const bark = mode === 'bark';
-  const jaw = bark ? 6 + Math.abs(Math.sin(anim * 14)) * 3 : 0;
+  const pant = mode === 'pant';
+  const bark = mode === 'bark' || pant;
+  const jaw = mode === 'bark' ? 6 + Math.abs(Math.sin(anim * 14)) * 3 : pant ? 2.5 + Math.sin(anim * 12) * 0.8 : 0;
 
   // túloldali fül
   ctx.fillStyle = DOG.saddle;
@@ -766,8 +767,24 @@ function dogHead(ctx: Ctx, hx: number, hy: number, mode: DogMode, anim: number):
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = '#e07b86';
-    ell(ctx, hx + 15, hy + 9 + jaw * 0.7, 5.5, 2.2, 0.15);
-    ctx.fill();
+    if (pant) {
+      const tl = 7 + Math.sin(anim * 12) * 1.2;
+      ctx.beginPath();
+      ctx.moveTo(hx + 12, hy + 7);
+      ctx.quadraticCurveTo(hx + 19, hy + 8, hx + 20, hy + 9 + tl);
+      ctx.quadraticCurveTo(hx + 16.5, hy + 11 + tl, hx + 15, hy + 8 + tl * 0.6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(150,40,55,0.6)';
+      ctx.lineWidth = 0.5;
+      ctx.beginPath();
+      ctx.moveTo(hx + 16, hy + 8);
+      ctx.lineTo(hx + 17.6, hy + 8 + tl * 0.8);
+      ctx.stroke();
+    } else {
+      ell(ctx, hx + 15, hy + 9 + jaw * 0.7, 5.5, 2.2, 0.15);
+      ctx.fill();
+    }
     ctx.fillStyle = DOG.tanDark;
     ctx.beginPath();
     ctx.moveTo(hx + 6, hy + 8);
@@ -849,7 +866,7 @@ function dogHead(ctx: Ctx, hx: number, hy: number, mode: DogMode, anim: number):
   // szem
   const ex = hx + 7;
   const ey = hy - 3.4;
-  if (sleep) {
+  if (sleep || blink) {
     ctx.strokeStyle = '#1e120b';
     ctx.lineWidth = 0.9;
     ctx.beginPath();
@@ -870,7 +887,7 @@ function dogHead(ctx: Ctx, hx: number, hy: number, mode: DogMode, anim: number):
     ctx.fillStyle = 'rgba(255,255,255,0.8)';
     ell(ctx, ex + 0.9, ey - 0.8, 0.45, 0.45);
     ctx.fill();
-    if (bark) {
+    if (mode === 'bark') {
       ctx.strokeStyle = '#1e120b';
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -935,17 +952,43 @@ function dogTail(ctx: Ctx, base: P, angleAt: (u: number) => number, len: number)
   }
 }
 
+/** Rojtos szőrszél (nyaksörény, comb hátulja): rövid, lefelé lógó tincsek egy vonal mentén. */
+function furFringe(ctx: Ctx, pts: P[], len: number, color: string, sway: number): void {
+  ctx.strokeStyle = color;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 1.4;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    for (let k = 0; k < 3; k++) {
+      const t = k / 3;
+      const x = a.x + (b.x - a.x) * t;
+      const y = a.y + (b.y - a.y) * t;
+      const l = len * (0.7 + ((i * 3 + k) % 4) * 0.12);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x - 1 + sway, y + l * 0.6, x - 2 + sway * 1.5, y + l);
+      ctx.stroke();
+    }
+  }
+}
+
 function drawDogStanding(ctx: Ctx, d: Dog, emissive: boolean): void {
   const moving = Math.abs(d.vx) > 1;
   const run = Math.abs(d.vx) > 150;
   const ph = d.anim * (run ? 13 : 8);
-  const bob = moving ? Math.sin(ph * 2) * (run ? 1.6 : 0.8) : Math.sin(d.anim * 3) * 0.5;
+  const bob = moving ? Math.sin(ph * 2) * (run ? 1.8 : 0.8) : 0;
+  const breath = Math.sin(d.anim * (run ? 9 : 3.2)) * (run ? 1.1 : 0.6);
   const o = bob;
   const bark = d.barkCd > 0.4;
-  const hx = 48;
-  const hy = -62 + o + (bark ? -1.5 : 0);
+  const sniff = d.state === 'investigate' && !moving && !bark;
+  const pant = !bark && !sniff && (run || d.state === 'return' || d.state === 'bark');
+  const hx = sniff ? 46 : 44;
+  const hy = sniff ? -38 + o + Math.sin(d.anim * 9) * 1.2 : -66 + o + (bark ? -1.5 : 0) + (run ? 4 : 0);
+  const blink = Math.sin(d.anim * 0.8 + d.anchor) > 0.985;
 
   if (emissive) {
+    if (blink) return;
     ctx.fillStyle = '#ffb070';
     ctx.shadowColor = '#ff8a40';
     ctx.shadowBlur = 6;
@@ -955,62 +998,80 @@ function drawDogStanding(ctx: Ctx, d: Dog, emissive: boolean): void {
     return;
   }
 
-  const sh = ctx.createRadialGradient(0, 0, 2, 0, 0, 56);
-  sh.addColorStop(0, 'rgba(0,0,0,0.4)');
+  const sh = ctx.createRadialGradient(0, 0, 2, 0, 0, 52);
+  sh.addColorStop(0, 'rgba(0,0,0,0.42)');
   sh.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = sh;
-  ell(ctx, 0, 0, 56, 4);
+  ell(ctx, 0, 0, 52, 4);
   ctx.fill();
 
-  // bozontos farok: izgalomban felemelve, csóválva
-  dogTail(ctx, { x: -44, y: -47 + o }, (u) => Math.PI + 0.35 + u * 0.35 + Math.sin(d.anim * 18) * 0.15, 30);
+  // bozontos farok: nyugodtan lelóg, izgalomban vízszintes és csóvál
+  const excited = d.state === 'chase' || d.state === 'bark' || d.state === 'investigate';
+  dogTail(
+    ctx,
+    { x: -37, y: -50 + o },
+    excited
+      ? (u) => Math.PI + 0.1 + u * 0.35 + Math.sin(d.anim * 16) * 0.18
+      : (u) => Math.PI - 1.15 + u * 0.75 + Math.sin(d.anim * 2) * 0.05,
+    32,
+  );
 
-  const stride = run ? 13 : 8;
-  const lift = run ? 8 : 5;
-  const shoulder = { x: 26, y: -42 + o };
-  const hip = { x: -32, y: -44 + o };
+  const stride = run ? 14 : 8;
+  const lift = run ? 9 : 5;
+  const shoulder = { x: 22, y: -46 + o };
+  const hip = { x: -27, y: -48 + o };
+  // mellső láb: felkar → alkar → lábtő (csukló) → mancs lábujjakkal
   const front = (phase: number, col: string, paw: string) => {
     const g = gait(phase, stride, lift, moving);
-    const foot = { x: 30 + g.x, y: g.y };
-    const elbow = ik(shoulder, foot, 19, 24, true);
+    const foot = { x: 26 + g.x, y: g.y };
+    const wrist = { x: foot.x - 1.5, y: foot.y - 8 };
+    const elbow = ik(shoulder, wrist, 19, 20, true);
     ctx.fillStyle = col;
-    capsule(ctx, shoulder.x, shoulder.y, 6.5, elbow.x, elbow.y, 4.2);
-    capsule(ctx, elbow.x, elbow.y, 4, foot.x, foot.y - 2.6, 3.3);
+    capsule(ctx, shoulder.x, shoulder.y, 7.5, elbow.x, elbow.y, 4.8);
+    capsule(ctx, elbow.x, elbow.y, 4.4, wrist.x, wrist.y, 3);
+    capsule(ctx, wrist.x, wrist.y, 3, foot.x + 1.2, foot.y - 2.6, 2.9);
     ctx.fillStyle = paw;
-    ell(ctx, foot.x + 1.8, foot.y - 2.3, 4.8, 2.6);
+    ell(ctx, foot.x + 2.4, foot.y - 2.2, 4.6, 2.5);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(40,25,12,0.55)';
+    ctx.lineWidth = 0.6;
+    ctx.beginPath();
+    ctx.moveTo(foot.x + 3.6, foot.y - 3.4); ctx.lineTo(foot.x + 4.2, foot.y - 0.4);
+    ctx.moveTo(foot.x + 5.6, foot.y - 3); ctx.lineTo(foot.x + 6, foot.y - 0.5);
+    ctx.stroke();
   };
+  // hátsó láb: erős comb → térd → csánk (hátra hajlik) → lábközép → mancs
   const hind = (phase: number, col: string, paw: string) => {
     const g = gait(phase, stride, lift, moving);
-    const knee = { x: -24 + g.x * 0.3, y: -28 + o };
-    const foot = { x: -34 + g.x, y: g.y };
-    const hock = ik(knee, foot, 13, 15, true);
+    const knee = { x: -19 + g.x * 0.35, y: -31 + o };
+    const foot = { x: -30 + g.x, y: g.y };
+    const hock = ik(knee, { x: foot.x - 1, y: foot.y - 3 }, 14, 13, true);
     ctx.fillStyle = col;
-    capsule(ctx, hip.x, hip.y, 10, knee.x, knee.y, 5.5);
-    capsule(ctx, knee.x, knee.y, 4.6, hock.x, hock.y, 3.4);
-    capsule(ctx, hock.x, hock.y, 3.3, foot.x, foot.y - 2.6, 3.1);
+    capsule(ctx, hip.x, hip.y, 11, knee.x, knee.y, 6);
+    capsule(ctx, knee.x, knee.y, 5, hock.x, hock.y, 3.4);
+    capsule(ctx, hock.x, hock.y, 3.3, foot.x + 0.6, foot.y - 2.6, 2.9);
     ctx.fillStyle = paw;
-    ell(ctx, foot.x + 1.8, foot.y - 2.3, 4.6, 2.5);
+    ell(ctx, foot.x + 1.8, foot.y - 2.2, 4.4, 2.4);
     ctx.fill();
   };
   hind(ph, DOG.far, '#7a5230');
   front(ph + Math.PI, DOG.far, '#7a5230');
 
-  // törzs nyakkal együtt (a fej takarja a nyak tetejét)
+  // törzs nyakkal együtt – kompaktabb, mélyebb mellkas
   const torso = () => {
     ctx.beginPath();
-    ctx.moveTo(-44, -40 + o);
-    ctx.bezierCurveTo(-46, -52 + o, -34, -56 + o, -18, -54 + o);
-    ctx.bezierCurveTo(-2, -52 + o, 14, -54 + o, 22, -56 + o);
-    ctx.bezierCurveTo(28, -58 + o, hx - 13, hy - 2, hx - 6, hy - 6);
-    ctx.lineTo(hx + 2, hy + 8);
-    ctx.bezierCurveTo(hx - 2, hy + 17, 40, -42 + o, 38, -33 + o);
-    ctx.bezierCurveTo(36, -25 + o, 28, -23 + o, 20, -25 + o);
-    ctx.bezierCurveTo(6, -27 + o, -6, -31 + o, -18, -31 + o);
-    ctx.bezierCurveTo(-30, -31 + o, -42, -32 + o, -44, -40 + o);
+    ctx.moveTo(-37, -44 + o);
+    ctx.bezierCurveTo(-39, -56 + o, -28, -60 + o, -14, -58 + o);
+    ctx.bezierCurveTo(-2, -57 + o, 10, -59 + o, 17, -62 + o);
+    ctx.bezierCurveTo(23, -65 + o, hx - 14, hy - 1, hx - 7, hy - 6);
+    ctx.lineTo(hx + 1, hy + 8);
+    ctx.bezierCurveTo(hx - 4, hy + 18, 34, -48 + o, 33, -39 + o);
+    ctx.bezierCurveTo(32, -29 + o - breath, 26, -26 + o - breath, 17, -27 + o - breath);
+    ctx.bezierCurveTo(6, -28 + o, -4, -33 + o, -14, -34 + o);
+    ctx.bezierCurveTo(-24, -35 + o, -36, -36 + o, -37, -44 + o);
     ctx.closePath();
   };
-  const fg = ctx.createLinearGradient(0, hy, 0, -24 + o);
+  const fg = ctx.createLinearGradient(0, Math.min(hy, -62 + o), 0, -26 + o);
   fg.addColorStop(0, DOG.tanLight);
   fg.addColorStop(0.6, DOG.tan);
   fg.addColorStop(1, DOG.tanDark);
@@ -1020,40 +1081,58 @@ function drawDogStanding(ctx: Ctx, d: Dog, emissive: boolean): void {
   ctx.save();
   torso();
   ctx.clip();
-  // sötét "nyereg" a háton és a nyak tetején
+  // sötét nyereg a háton és a nyak tetején
   ctx.fillStyle = DOG.saddle;
   ctx.beginPath();
-  ctx.moveTo(-46, -44 + o);
-  ctx.bezierCurveTo(-40, -58 + o, 10, -60 + o, 26, -60 + o);
+  ctx.moveTo(-40, -46 + o);
+  ctx.bezierCurveTo(-34, -62 + o, 4, -64 + o, 20, -66 + o);
   ctx.bezierCurveTo(hx - 12, hy - 8, hx - 4, hy - 8, hx - 4, hy - 4);
-  ctx.bezierCurveTo(hx - 10, hy + 2, 26, -48 + o, 18, -44 + o);
-  ctx.bezierCurveTo(4, -40 + o, -20, -44 + o, -34, -38 + o);
+  ctx.bezierCurveTo(hx - 11, hy + 2, 22, -52 + o, 14, -47 + o);
+  ctx.bezierCurveTo(0, -43 + o, -18, -47 + o, -30, -41 + o);
   ctx.closePath();
   ctx.fill();
-  furStrokes(ctx, -46, Math.min(-58 + o, hy - 6), hx + 6, 36, 2.6, Math.PI - 0.15, 'rgba(40,25,15,0.3)', 'rgba(255,220,170,0.2)');
-  // bordák, comb izomzata
+  furStrokes(ctx, -40, Math.min(-62 + o, hy - 6), hx + 4, 40, 2.6, Math.PI - 0.15, 'rgba(40,25,15,0.3)', 'rgba(255,220,170,0.2)');
+  // árnyékolás: sötétebb has, világos gerincvonal, izmok
+  const belly = ctx.createLinearGradient(0, -40 + o, 0, -26 + o);
+  belly.addColorStop(0, 'rgba(0,0,0,0)');
+  belly.addColorStop(1, 'rgba(30,15,5,0.35)');
+  ctx.fillStyle = belly;
+  ctx.fillRect(-40, -40 + o, 80, 16);
+  ctx.strokeStyle = 'rgba(255,230,190,0.18)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(-34, -55 + o);
+  ctx.bezierCurveTo(-20, -59.5 + o, 2, -58 + o, 16, -62 + o);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,225,180,0.16)';
+  ell(ctx, 22, -44 + o, 9, 8);
+  ctx.fill();
+  ell(ctx, -26, -44 + o, 11, 9);
+  ctx.fill();
   ctx.strokeStyle = 'rgba(70,40,18,0.25)';
   ctx.lineWidth = 1;
   for (let k = 0; k < 3; k++) {
     ctx.beginPath();
-    ctx.moveTo(6 + k * 6, -44 + o);
-    ctx.quadraticCurveTo(3 + k * 6, -36 + o, 6 + k * 6, -29 + o);
+    ctx.moveTo(2 + k * 5, -47 + o);
+    ctx.quadraticCurveTo(-1 + k * 5, -39 + o, 2 + k * 5, -31 + o);
     ctx.stroke();
   }
-  ctx.fillStyle = 'rgba(80,50,25,0.25)';
-  ell(ctx, -32, -40 + o, 11, 9);
-  ctx.fill();
   ctx.restore();
   ctx.strokeStyle = 'rgba(30,18,10,0.4)';
   ctx.lineWidth = 0.7;
   torso();
   ctx.stroke();
 
+  // rojtos szőr: nyaksörény és a comb hátulja ("nadrág")
+  const sway = moving ? Math.sin(ph) * 0.8 : 0;
+  furFringe(ctx, [{ x: hx - 4, y: hy + 12 }, { x: 36, y: -46 + o }, { x: 33, y: -36 + o }], 4, 'rgba(214,168,110,0.9)', sway);
+  furFringe(ctx, [{ x: -38, y: -48 + o }, { x: -37, y: -40 + o }, { x: -33, y: -34 + o }], 4.5, 'rgba(180,130,80,0.9)', sway - 1);
+
   hind(ph + Math.PI, DOG.tan, DOG.tanLight);
   front(ph, DOG.tan, DOG.tanLight);
 
-  dogCollarBand(ctx, hx - 10, hy + 4, -0.45);
-  dogHead(ctx, hx, hy, bark ? 'bark' : 'awake', d.anim);
+  dogCollarBand(ctx, hx - 10, hy + 4, sniff ? -1.1 : -0.45);
+  dogHead(ctx, hx, hy, bark ? 'bark' : pant ? 'pant' : 'awake', d.anim, blink);
 }
 
 function drawDogSleeping(ctx: Ctx, d: Dog, emissive: boolean): void {
@@ -1145,7 +1224,7 @@ function drawDogSleeping(ctx: Ctx, d: Dog, emissive: boolean): void {
   dogCollarBand(ctx, hx - 9, hy + 2, -1.1);
   ctx.save();
   ctx.translate(hx, hy);
-  ctx.rotate(0.08);
+  ctx.rotate(0.08 + (Math.sin(d.anim * 0.7) > 0.97 ? 0.05 : 0));
   dogHead(ctx, 0, 0, 'sleep', d.anim);
   ctx.restore();
 }

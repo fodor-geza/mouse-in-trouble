@@ -153,7 +153,7 @@ export class App {
         // A "pressed" események csak az első lépésben jönnek, utána üresek.
         this.world.update(STEP, this.input.consume(this.world.camera.x, this.world.camera.y));
         const events = this.world.drainEvents();
-        for (const e of events) this.audio.play(e);
+        for (const e of events) this.audio.play(e, this.world.player.cx);
         this.renderer.onEvents(events, this.world, this.i18n);
         this.acc -= STEP;
       }
