@@ -22,6 +22,7 @@
       <div class="touch-right">
         <button data-touch="sneak" class="small" aria-label="Sneak">🐾</button>
         <button data-touch="hide" class="small" aria-label="Hide">⬇</button>
+        <button data-touch="use" class="small" aria-label="Use">✋</button>
         <button data-touch="jump" aria-label="Jump">⤒</button>
       </div>
     </div>
@@ -44,6 +45,10 @@
           <span data-i18n="menu.sound">Sound</span>
           <button class="btn small" id="soundBtn"></button>
         </div>
+        <div class="row">
+          <span data-i18n="menu.hints">Hints</span>
+          <button class="btn small" data-hints-toggle></button>
+        </div>
       </div>
     </section>
 
@@ -57,6 +62,7 @@
           <li data-i18n="howto.hide"></li>
           <li data-i18n="howto.click"></li>
           <li data-i18n="howto.light"></li>
+          <li data-i18n="howto.tips"></li>
         </ul>
         <button class="btn primary" data-back data-i18n="menu.back">Back</button>
       </div>
@@ -66,6 +72,10 @@
       <div class="card">
         <h2 data-i18n="menu.paused"></h2>
         <button class="btn primary" id="resumeBtn" data-i18n="menu.resume"></button>
+        <div class="row">
+          <span data-i18n="menu.hints">Hints</span>
+          <button class="btn small" data-hints-toggle></button>
+        </div>
         <button class="btn" data-restart data-i18n="menu.restart"></button>
         <button class="btn" data-mainmenu data-i18n="menu.mainMenu"></button>
       </div>

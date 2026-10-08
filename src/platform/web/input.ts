@@ -6,11 +6,14 @@ export class WebInput {
   private keys = new Set<string>();
   private jumpQueued = false;
   private hideQueued = false;
+  private useQueued = false;
   private clickQueued: Vec | null = null;
   private touch = { left: false, right: false, jump: false };
   sneakToggle = false;
   /** Pause/Esc lenyomás – a játékkeret kezeli. */
   onPause: (() => void) | null = null;
+  /** Tippek ki/be (H). */
+  onToggleHints: (() => void) | null = null;
 
   constructor(canvas: HTMLCanvasElement, private toLogical: (x: number, y: number) => Vec) {
     window.addEventListener('keydown', (e) => {
@@ -18,7 +21,9 @@ export class WebInput {
       if (e.repeat) return;
       this.keys.add(e.code);
       if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) this.jumpQueued = true;
-      if (['ArrowDown', 'KeyS', 'KeyE'].includes(e.code)) this.hideQueued = true;
+      if (['ArrowDown', 'KeyS'].includes(e.code)) this.hideQueued = true;
+      if (['KeyE', 'Enter', 'NumpadEnter'].includes(e.code)) this.useQueued = true;
+      if (e.code === 'KeyH') this.onToggleHints?.();
       if (['Escape', 'KeyP'].includes(e.code)) this.onPause?.();
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -30,7 +35,7 @@ export class WebInput {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
-  /** Érintőgombok bekötése (data-touch="left|right|jump|hide|sneak"). */
+  /** Érintőgombok bekötése (data-touch="left|right|jump|hide|use|sneak"). */
   bindTouchButtons(root: HTMLElement): void {
     root.querySelectorAll<HTMLElement>('[data-touch]').forEach((el) => {
       const kind = el.dataset.touch!;
@@ -43,6 +48,7 @@ export class WebInput {
         el.setPointerCapture(e.pointerId);
         if (kind === 'jump') this.jumpQueued = true;
         if (kind === 'hide') this.hideQueued = true;
+        if (kind === 'use') this.useQueued = true;
         if (kind === 'sneak') this.sneakToggle = !this.sneakToggle;
         set(true);
       });
@@ -65,18 +71,20 @@ export class WebInput {
       jump: k.has('Space') || k.has('ArrowUp') || k.has('KeyW') || this.touch.jump,
       jumpPressed: this.jumpQueued,
       hidePressed: this.hideQueued,
+      usePressed: this.useQueued,
       sneak: k.has('ShiftLeft') || k.has('ShiftRight') || this.sneakToggle,
       click: this.clickQueued ? { x: this.clickQueued.x + camX, y: this.clickQueued.y + camY } : null,
     };
     this.jumpQueued = false;
     this.hideQueued = false;
+    this.useQueued = false;
     this.clickQueued = null;
     return s;
   }
 
   clear(): void {
     this.keys.clear();
-    this.jumpQueued = this.hideQueued = false;
+    this.jumpQueued = this.hideQueued = this.useQueued = false;
     this.clickQueued = null;
   }
 }

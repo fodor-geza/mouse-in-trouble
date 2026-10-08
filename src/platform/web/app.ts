@@ -23,6 +23,7 @@ export class App {
   private acc = 0;
   private last = 0;
   private endTimer = 0;
+  private hints = true;
   private readonly isTouch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -30,10 +31,12 @@ export class App {
     const lang: Lang = stored && LANGS.includes(stored) ? stored : navigator.language.toLowerCase().startsWith('hu') ? 'hu' : 'en';
     this.i18n = new I18n(DICTS, lang);
     this.audio.enabled = webStorage.get('sound') !== 'off';
+    this.hints = webStorage.get('hints') !== 'off';
 
     this.renderer = new Renderer(canvas);
     this.input = new WebInput(canvas, (x, y) => this.renderer.toLogical(x, y));
     this.input.bindTouchButtons(document.getElementById('touch')!);
+    this.input.onToggleHints = () => this.toggleHints();
     this.input.onPause = () => {
       if (this.mode === 'playing') this.pause();
       else if (this.mode === 'paused') this.resume();
@@ -49,13 +52,14 @@ export class App {
       onToggleSound: () => {
         this.audio.enabled = !this.audio.enabled;
         webStorage.set('sound', this.audio.enabled ? 'on' : 'off');
-        this.ui.translate(this.audio.enabled);
+        this.refreshUi();
       },
+      onToggleHints: () => this.toggleHints(),
     });
 
     this.world = new World(LEVELS[0]);
     this.renderer.prepare(this.world, this.i18n);
-    this.ui.translate(this.audio.enabled);
+    this.refreshUi();
     this.ui.show('menu');
 
     window.addEventListener('resize', () => this.renderer.resize());
@@ -73,6 +77,7 @@ export class App {
   // ------------------------------------------------------------ állapotváltások
 
   private newGame(): void {
+    (document.activeElement as HTMLElement | null)?.blur();
     this.audio.unlock();
     this.world = new World(LEVELS[0], Date.now() & 0xffff);
     this.renderer.prepare(this.world, this.i18n);
@@ -93,6 +98,7 @@ export class App {
   }
 
   private resume(): void {
+    (document.activeElement as HTMLElement | null)?.blur();
     if (this.mode !== 'paused') return;
     this.audio.unlock();
     this.input.clear();
@@ -109,10 +115,20 @@ export class App {
     this.ui.setInGameControls(false, this.isTouch);
   }
 
+  private refreshUi(): void {
+    this.ui.translate(this.audio.enabled, this.hints);
+  }
+
+  private toggleHints(): void {
+    this.hints = !this.hints;
+    webStorage.set('hints', this.hints ? 'on' : 'off');
+    this.refreshUi();
+  }
+
   private setLang(l: Lang): void {
     this.i18n.setLang(l);
     webStorage.set('lang', l);
-    this.ui.translate(this.audio.enabled);
+    this.refreshUi();
     this.renderer.prepare(this.world, this.i18n);
   }
 
@@ -146,7 +162,7 @@ export class App {
       this.world.drainEvents();
     }
 
-    this.renderer.render(this.world, this.i18n, this.mode === 'playing' ? dt : 0, this.mode === 'playing');
+    this.renderer.render(this.world, this.i18n, this.mode === 'playing' ? dt : 0, this.mode === 'playing', this.hints);
     requestAnimationFrame((t) => this.frame(t));
   }
 }

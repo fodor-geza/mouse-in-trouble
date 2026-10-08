@@ -261,6 +261,25 @@ export class World {
     p.autoTarget = { x };
   }
 
+  /** Billentyűs használat: a legközelebbi, elérhető tárgy. */
+  private useNearest(): void {
+    const p = this.player;
+    let best: Interactable | null = null;
+    let bestD = Infinity;
+    for (const it of this.interactables) {
+      if (!this.isUsable(it) || !this.inReach(it)) continue;
+      const d = dist(p.cx, p.cy, it.x + it.w / 2, it.y + it.h / 2);
+      if (d < bestD) {
+        bestD = d;
+        best = it;
+      }
+    }
+    if (best) {
+      p.autoTarget = null;
+      this.interact(best);
+    } else this.emit({ type: 'nothingToUse' });
+  }
+
   private tryHide(): boolean {
     const p = this.player;
     if (!p.onGround) return false;
@@ -309,7 +328,7 @@ export class World {
       case 'crossButton': {
         const road = this.roads.find((r) => r.def.id === it.def.target);
         if (road) {
-          road.stopTimer = 8;
+          road.stopTimer = 6;
           this.emit({ type: 'button' });
         }
         break;
@@ -322,6 +341,7 @@ export class World {
     const g = this.level.groundY;
 
     if (input.click) this.handleClick(input.click.x, input.click.y);
+    if (input.usePressed && !p.hidden) this.useNearest();
     let dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     if (dir !== 0 || input.jumpPressed) p.autoTarget = null;
 
@@ -410,7 +430,7 @@ export class World {
     if (!p.onGround) p.airTime += dt;
     if (landed) {
       if (p.airTime > 0.3) {
-        this.addNoise(p.cx, p.y + p.h, p.sneaking ? 80 : 200, 0.6, true);
+        this.addNoise(p.cx, p.y + p.h, p.sneaking ? 90 : 240, 0.7, true);
         this.emit({ type: 'land' });
       }
       p.airTime = 0;
@@ -420,8 +440,8 @@ export class World {
     const moving = p.onGround && Math.abs(p.vx) > 30;
     if (moving) {
       p.walkPhase += dt * Math.abs(p.vx) * 0.09;
-      if (p.sneaking) this.addNoise(p.cx, p.cy, 55, 0.22 * dt, false);
-      else this.addNoise(p.cx, p.cy, 220, 1.0 * dt, false);
+      if (p.sneaking) this.addNoise(p.cx, p.cy, 65, 0.26 * dt, false);
+      else this.addNoise(p.cx, p.cy, 250, 1.2 * dt, false);
     }
     p.noise = moving ? (p.sneaking ? 0.2 : 0.75) : 0;
 

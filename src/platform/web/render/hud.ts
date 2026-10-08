@@ -57,7 +57,7 @@ function eye(ctx: Ctx, x: number, y: number, open: number, hidden: boolean): voi
   }
 }
 
-export function drawHud(ctx: Ctx, world: World, i18n: I18n, t: number): void {
+export function drawHud(ctx: Ctx, world: World, i18n: I18n, t: number, showHints: boolean): void {
   ctx.save();
   ctx.textBaseline = 'middle';
 
@@ -110,7 +110,7 @@ export function drawHud(ctx: Ctx, world: World, i18n: I18n, t: number): void {
   ctx.fillText(i18n.t('hud.noise'), nx + 40, 32);
 
   // tipp
-  if (world.hint && world.status === 'playing') {
+  if (showHints && world.hint && world.status === 'playing') {
     const text = i18n.t(world.hint);
     ctx.font = `600 16px ${FONT}`;
     const lines = wrap(ctx, text, 620);

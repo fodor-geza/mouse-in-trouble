@@ -13,6 +13,8 @@ export interface InputState {
   jumpPressed: boolean;
   /** Elbújás / előbújás. */
   hidePressed: boolean;
+  /** A legközelebbi elérhető tárgy használata (billentyűs point & click). */
+  usePressed: boolean;
   /** Lopakodás (lassú, csendes). */
   sneak: boolean;
   /** Kattintás/koppintás világkoordinátában (point & click). */
@@ -25,6 +27,7 @@ export const emptyInput = (): InputState => ({
   jump: false,
   jumpPressed: false,
   hidePressed: false,
+  usePressed: false,
   sneak: false,
   click: null,
 });

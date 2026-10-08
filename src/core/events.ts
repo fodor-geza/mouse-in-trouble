@@ -23,6 +23,7 @@ export type GameEvent =
   | { type: 'unhide' }
   | { type: 'noHide' }
   | { type: 'tooFar' }
+  | { type: 'nothingToUse' }
   | { type: 'checkpoint' }
   | { type: 'respawn' }
   | { type: 'win' }

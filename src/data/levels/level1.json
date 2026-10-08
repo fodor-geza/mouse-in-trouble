@@ -63,12 +63,13 @@
     { "id": "btn1", "kind": "crossButton", "x": 1550, "y": 340, "target": "road1" }
   ],
   "enemies": [
-    { "kind": "cat", "x": 1000, "minX": 820, "maxX": 1260 },
+    { "kind": "cat", "x": 1000, "minX": 800, "maxX": 1280 },
     { "kind": "dog", "x": 2960, "chain": 220 },
-    { "kind": "cat", "x": 3700, "minX": 3520, "maxX": 4180 }
+    { "kind": "cat", "x": 3700, "minX": 3480, "maxX": 3920 },
+    { "kind": "cat", "x": 4150, "minX": 3990, "maxX": 4250 }
   ],
   "roads": [
-    { "id": "road1", "x": 1600, "w": 780, "interval": 2.4, "speed": 470 }
+    { "id": "road1", "x": 1600, "w": 780, "interval": 1.8, "speed": 540 }
   ],
   "puddles": [
     { "x": 1330, "w": 120 }

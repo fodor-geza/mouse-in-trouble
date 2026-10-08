@@ -3,14 +3,14 @@ import { clamp, dist, lineBlocked, normAngle, rectsOverlap } from './math';
 import type { EnemyDef } from './types';
 import type { World } from './world';
 
-export const CAT_VIEW = { range: 330, halfAngle: 0.7 };
+export const CAT_VIEW = { range: 380, halfAngle: 0.78 };
 
 export type CatState = 'patrol' | 'idle' | 'suspicious' | 'chase' | 'investigate';
 
 export class Cat {
   readonly kind = 'cat';
-  w = 72;
-  h = 44;
+  w = 90;
+  h = 56;
   x: number;
   y: number;
   vx = 0;
@@ -28,6 +28,9 @@ export class Cat {
   hissCd = 0;
   anim = 0;
   sees = false;
+  /** Visszanézés járőrözés közben (kiszámíthatatlanabb macska). */
+  glanceTimer = 4;
+  glancing = false;
 
   constructor(def: EnemyDef, groundY: number) {
     this.minX = def.minX ?? def.x - 200;
@@ -37,8 +40,8 @@ export class Cat {
   }
 
   get cx(): number { return this.x + this.w / 2; }
-  get eyeX(): number { return this.cx + this.facing * 30; }
-  get eyeY(): number { return this.y + 6; }
+  get eyeX(): number { return this.cx + this.facing * 55; }
+  get eyeY(): number { return this.y - 2; }
 
   /** Látja-e az egeret (kúp + takarás). Távolságot ad vissza, vagy -1-et. */
   canSee(w: World): number {
@@ -69,15 +72,15 @@ export class Cat {
 
     // --- Érzékelés: látás ---
     const d = this.canSee(w);
-    this.sees = d >= 0 && (w.visibility > 0.18 || d < 60);
+    this.sees = d >= 0 && (w.visibility > 0.14 || d < 70);
     if (this.sees) {
-      const gain = d < 60 ? 3 : w.visibility * 2.4 * (1.25 - d / CAT_VIEW.range);
+      const gain = d < 70 ? 3.5 : w.visibility * 3.0 * (1.3 - d / CAT_VIEW.range);
       this.suspicion = Math.min(1.2, this.suspicion + gain * dt);
       this.lastSeenX = p.cx;
       this.unseen = 0;
     } else {
       this.unseen += dt;
-      if (this.state !== 'chase') this.suspicion = Math.max(0, this.suspicion - 0.3 * dt);
+      if (this.state !== 'chase') this.suspicion = Math.max(0, this.suspicion - 0.22 * dt);
     }
 
     // --- Érzékelés: hallás ---
@@ -88,7 +91,7 @@ export class Cat {
         this.startInvestigate(n.x);
         w.emit({ type: 'meow', x: this.cx });
       } else {
-        this.suspicion += n.amount * 1.1 * (1 - nd / n.r);
+        this.suspicion += n.amount * 1.5 * (1 - nd / n.r);
         this.lastSeenX = n.x;
       }
     }
@@ -98,7 +101,7 @@ export class Cat {
       this.unseen = 0;
       this.elevated = 0;
       w.emit({ type: 'hiss', x: this.cx });
-    } else if ((this.state === 'patrol' || this.state === 'idle' || this.state === 'investigate') && this.suspicion > 0.35) {
+    } else if ((this.state === 'patrol' || this.state === 'idle' || this.state === 'investigate') && this.suspicion > 0.3) {
       this.state = 'suspicious';
       this.timer = 0;
     }
@@ -108,8 +111,18 @@ export class Cat {
     let goal = this.cx;
     switch (this.state) {
       case 'patrol':
-        speed = 55;
+        speed = 65;
         goal = this.patrolDir > 0 ? this.maxX : this.minX;
+        this.glanceTimer -= dt;
+        if (this.glanceTimer <= 0) {
+          // hirtelen hátranéz egy pillanatra
+          this.glanceTimer = 3 + w.rand() * 4;
+          this.glancing = true;
+          this.state = 'idle';
+          this.timer = 1.1 + w.rand() * 0.6;
+          this.facing = this.facing > 0 ? -1 : 1;
+          break;
+        }
         if (Math.abs(goal - this.cx) < 4) {
           this.state = 'idle';
           this.timer = 1.5 + w.rand() * 2;
@@ -118,7 +131,8 @@ export class Cat {
       case 'idle':
         this.timer -= dt;
         if (this.timer <= 0) {
-          this.patrolDir = this.patrolDir > 0 ? -1 : 1;
+          if (this.glancing) this.glancing = false;
+          else this.patrolDir = this.patrolDir > 0 ? -1 : 1;
           this.state = 'patrol';
         }
         break;
@@ -129,7 +143,7 @@ export class Cat {
         else if (this.timer > 4 && !this.sees) this.startInvestigate(this.lastSeenX);
         break;
       case 'chase': {
-        speed = 215;
+        speed = 235;
         goal = this.lastSeenX;
         if (!this.sees && !p.hidden && Math.abs(p.cx - this.cx) < 120 && !p.dead) this.lastSeenX = p.cx;
         const elevated = p.y + p.h < w.level.groundY - 30;
@@ -142,7 +156,7 @@ export class Cat {
             this.hissCd = 1.5;
           }
         }
-        if (this.unseen > 1.8 || this.elevated > 3 || (p.hidden && this.unseen > 0.4)) {
+        if (this.unseen > 2.5 || this.elevated > 4 || (p.hidden && this.unseen > 0.6)) {
           this.startInvestigate(this.lastSeenX);
           this.suspicion = 0.3;
           this.elevated = 0;
@@ -150,12 +164,12 @@ export class Cat {
         break;
       }
       case 'investigate':
-        speed = 110;
+        speed = 125;
         goal = this.targetX;
         if (Math.abs(goal - this.cx) < 6) {
           speed = 0;
           this.timer += dt;
-          if (this.timer > 2.5) {
+          if (this.timer > 3.5) {
             this.state = 'patrol';
             this.suspicion = 0;
             this.patrolDir = Math.abs(this.cx - this.minX) > Math.abs(this.cx - this.maxX) ? -1 : 1;
@@ -177,7 +191,7 @@ export class Cat {
     if (this.cx < lo) this.x = lo - this.w / 2;
     if (this.cx > hi) this.x = hi - this.w / 2;
 
-    if (!p.hidden && !p.dead && rectsOverlap({ x: this.x + 10, y: this.y + 8, w: this.w - 20, h: this.h - 8 }, p)) {
+    if (!p.hidden && !p.dead && rectsOverlap({ x: this.x + 12, y: this.y + this.h - 40, w: this.w - 24, h: 40 }, p)) {
       w.kill('cat');
     }
   }
@@ -187,8 +201,8 @@ export type DogState = 'sleep' | 'waking' | 'chase' | 'bark' | 'return';
 
 export class Dog {
   readonly kind = 'dog';
-  w = 110;
-  h = 62;
+  w = 120;
+  h = 72;
   x: number;
   y: number;
   vx = 0;
@@ -204,7 +218,7 @@ export class Dog {
 
   constructor(def: EnemyDef, groundY: number) {
     this.anchor = def.x;
-    this.chain = def.chain ?? 220;
+    this.chain = def.chain ?? 250;
     this.x = def.x - this.w / 2;
     this.y = groundY - this.h;
   }
@@ -230,7 +244,7 @@ export class Dog {
 
     const dd = Math.abs(p.cx - this.cx);
     const detect =
-      !p.hidden && !p.dead && dd < this.chain + 160 && Math.abs(p.cy - (this.y + 30)) < 140 && (w.visibility > 0.15 || dd < 90);
+      !p.hidden && !p.dead && dd < this.chain + 200 && Math.abs(p.cy - (this.y + 36)) < 150 && (w.visibility > 0.12 || dd < 110);
 
     const lo = this.anchor - this.chain;
     const hi = this.anchor + this.chain;
@@ -239,7 +253,7 @@ export class Dog {
 
     switch (this.state) {
       case 'sleep':
-        this.wake = Math.max(0, this.wake - 0.1 * dt);
+        this.wake = Math.max(0, this.wake - 0.06 * dt);
         if (this.wake >= 1) {
           this.state = 'waking';
           this.timer = 0.6;
@@ -257,7 +271,7 @@ export class Dog {
         if (detect) {
           this.lost = 0;
           goal = clamp(p.cx, lo, hi);
-          speed = 250;
+          speed = 270;
           if (Math.abs(goal - p.cx) > 20 && Math.abs(this.cx - goal) < 8) this.bark(w);
         } else {
           this.lost += dt;
@@ -295,7 +309,7 @@ export class Dog {
     this.x += this.vx * dt;
 
     const awake = this.state === 'chase' || this.state === 'bark';
-    if (awake && !p.hidden && !p.dead && rectsOverlap({ x: this.x + 12, y: this.y + 10, w: this.w - 24, h: this.h - 10 }, p)) {
+    if (awake && !p.hidden && !p.dead && rectsOverlap({ x: this.x + 14, y: this.y + this.h - 48, w: this.w - 28, h: 48 }, p)) {
       w.kill('dog');
     }
   }

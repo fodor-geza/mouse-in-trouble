@@ -6,9 +6,10 @@ import { computeLightPolygon, type Light } from '../../../core/lighting';
 import type { Vec } from '../../../core/math';
 import { VIEW_H, VIEW_W, type World } from '../../../core/world';
 import {
-  drawBulb, drawCar, drawCat, drawCheese, drawDog, drawHidingBack, drawHidingFront, drawInteractable,
-  drawLampPost, drawMouse, drawPuddle, drawSolid, drawTrafficLight,
+  drawBulb, drawCar, drawCheese, drawHidingBack, drawHidingFront, drawInteractable,
+  drawLampPost, drawPuddle, drawSolid, drawTrafficLight,
 } from './art';
+import { drawCat, drawDog, drawMouse } from './characters';
 import { Background } from './background';
 import { drawHud, type Toast } from './hud';
 
@@ -115,6 +116,9 @@ export class Renderer {
         case 'tooFar':
           this.toast(i18n.t('toast.tooFar'), p.cx, p.y - 20);
           break;
+        case 'nothingToUse':
+          this.toast(i18n.t('toast.nothingToUse'), p.cx, p.y - 20);
+          break;
         case 'noHide':
           this.toast(i18n.t('toast.noHide'), p.cx, p.y - 20);
           break;
@@ -139,7 +143,7 @@ export class Renderer {
 
   // ------------------------------------------------------------ fő rajzolás
 
-  render(world: World, i18n: I18n, dt: number, showHud: boolean): void {
+  render(world: World, i18n: I18n, dt: number, showHud: boolean, showHints = true): void {
     if (!this.bg) return;
     const ctx = this.ctx;
     const L = world.level;
@@ -216,7 +220,7 @@ export class Renderer {
     this.drawToasts(dt);
     ctx.restore();
 
-    if (showHud) drawHud(ctx, world, i18n, t);
+    if (showHud) drawHud(ctx, world, i18n, t, showHints);
   }
 
   // ------------------------------------------------------------ fények
@@ -370,8 +374,8 @@ export class Renderer {
       ctx.fillText(s, x, y);
     };
     for (const c of world.cats) {
-      const x = c.cx + c.facing * 28;
-      const y = c.y - 34 + Math.sin(c.anim * 6) * 2;
+      const x = c.cx + c.facing * 45;
+      const y = c.y - 42 + Math.sin(c.anim * 6) * 2;
       if (c.state === 'chase') mark(x, y, '!', '#ff5a40', 1.2);
       else if (c.state === 'suspicious') mark(x, y, '?', '#ffd23f', 0.8 + Math.min(1, c.suspicion) * 0.5);
       else if (c.state === 'investigate') mark(x, y, '?', '#ffffff', 0.8);
@@ -385,8 +389,8 @@ export class Renderer {
       }
     }
     for (const d of world.dogs) {
-      const x = d.cx + d.facing * 40;
-      if (d.state === 'chase' || d.state === 'bark' || d.state === 'waking') mark(x, d.y - 26, '!', '#ff5a40', 1.2);
+      const x = d.cx + d.facing * 56;
+      if (d.state === 'chase' || d.state === 'bark' || d.state === 'waking') mark(x, d.y - 24, '!', '#ff5a40', 1.2);
       else if (d.state === 'sleep' && d.wake > 0.15) {
         ctx.fillStyle = 'rgba(0,0,0,0.5)';
         ctx.fillRect(d.cx - 25, d.y + 4, 50, 5);
@@ -412,10 +416,20 @@ export class Renderer {
       ctx.arc(cx, cy, 16 + pulse * 3, 0, Math.PI * 2);
       ctx.stroke();
       if (near) {
-        ctx.fillStyle = 'rgba(120,255,160,0.95)';
-        ctx.font = '800 14px Fredoka, system-ui, sans-serif';
+        // billentyű-jelzés: "E" gombsapka
+        const ky = cy - 34 - pulse * 3;
+        ctx.fillStyle = 'rgba(10,14,30,0.85)';
+        ctx.strokeStyle = 'rgba(120,255,160,0.95)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(cx - 10, ky - 10, 20, 20, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(120,255,160,1)';
+        ctx.font = '700 13px Fredoka, system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('👆', cx, cy - 26 - pulse * 3);
+        ctx.textBaseline = 'middle';
+        ctx.fillText('E', cx, ky + 1);
       }
     }
     // kattintási cél jelzése

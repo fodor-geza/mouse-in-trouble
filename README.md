@@ -21,8 +21,9 @@ npm run preview    # a build kipróbálása
 | Mozgás | ← → / A D | kattints oda, ahová menjen |
 | Ugrás | Szóköz / W / ↑ | ⤒ gomb (automatikusan felugrik az akadályra) |
 | Lopakodás | Shift (nyomva tartva) | 🐾 gomb (kapcsoló) |
-| Elbújás | ↓ / S / E | kattints a dobozra, bokorra, csatornarácsra |
-| Tárgyhasználat | – | kattints a tárgyra (konzerv, villanydoboz, gyalogos gomb) |
+| Elbújás | ↓ / S | kattints a dobozra, bokorra, csatornarácsra |
+| Tárgyhasználat | E / Enter (a legközelebbi elérhető tárgy) | kattints a tárgyra, vagy ✋ gomb |
+| Tippek ki/be | H | menü / szünetmenü kapcsoló |
 | Szünet | Esc / P | ❚❚ gomb |
 
 ## Játékmechanika

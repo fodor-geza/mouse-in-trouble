@@ -13,6 +13,7 @@ export interface UiHandlers {
   onMainMenu(): void;
   onLang(lang: Lang): void;
   onToggleSound(): void;
+  onToggleHints(): void;
 }
 
 export class Ui {
@@ -24,6 +25,7 @@ export class Ui {
     $('resumeBtn').addEventListener('click', h.onResume);
     $('soundBtn').addEventListener('click', h.onToggleSound);
     $('pauseBtn').addEventListener('click', h.onPause);
+    document.querySelectorAll('[data-hints-toggle]').forEach((b) => b.addEventListener('click', h.onToggleHints));
     document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => this.show('menu')));
     document.querySelectorAll('[data-restart]').forEach((b) => b.addEventListener('click', h.onRestart));
     document.querySelectorAll('[data-mainmenu]').forEach((b) => b.addEventListener('click', h.onMainMenu));
@@ -44,13 +46,16 @@ export class Ui {
     $('touch').classList.toggle('hidden', !(visible && touch));
   }
 
-  translate(soundOn: boolean): void {
+  translate(soundOn: boolean, hintsOn: boolean): void {
     document.documentElement.lang = this.i18n.lang;
     document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
       el.textContent = this.i18n.t(el.dataset.i18n!);
     });
     document.querySelectorAll<HTMLElement>('[data-lang]').forEach((b) => b.classList.toggle('on', b.dataset.lang === this.i18n.lang));
     $('soundBtn').textContent = this.i18n.t(soundOn ? 'menu.on' : 'menu.off');
+    document.querySelectorAll<HTMLElement>('[data-hints-toggle]').forEach((b) => {
+      b.textContent = this.i18n.t(hintsOn ? 'menu.on' : 'menu.off');
+    });
   }
 
   showResult(win: boolean, cheese: number, total: number, time: number): void {
