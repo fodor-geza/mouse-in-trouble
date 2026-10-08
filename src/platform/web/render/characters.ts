@@ -363,7 +363,7 @@ const CAT = {
   low: '#ad6a31',
   cream: '#f1dcbc',
   stripe: 'rgba(130,62,20,0.38)',
-  far: '#a9672f',
+  far: '#b4703a',
   pink: '#e7a3aa',
 };
 
@@ -599,7 +599,7 @@ export function drawCat(ctx: Ctx, c: Cat, emissive = false): void {
     furStrokes(ctx, cx - rx, cy - ry, rx * 2, ry * 2, 2.2, Math.PI - 0.2, 'rgba(90,40,10,0.22)', 'rgba(255,225,180,0.2)', 35);
     ctx.restore();
   };
-  haunch(-19, -26 + o, 8.5, 8, 0.2, true);
+  haunch(-19.5, -24.5 + o, 9.2, 8.8, 0.15, true);
   haunch(19, -27 + o, 5.5, 6.5, -0.1, false);
 
   // --- túloldali fül (a fej mögött)
