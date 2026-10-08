@@ -1,6 +1,6 @@
 // A játékvilág állapota és szimulációja. Nem használ DOM-ot – a renderer csak olvassa.
 import { Camera } from './camera';
-import { DIFFICULTY, type Difficulty } from './difficulty';
+import { DIFFICULTIES, DIFFICULTY, type Difficulty } from './difficulty';
 import { Cat, Dog } from './enemies';
 import type { CaughtBy, GameEvent } from './events';
 import type { InputState } from './input';
@@ -171,8 +171,10 @@ export class World {
 
   private spawnEnemies(): void {
     const g = this.level.groundY;
-    this.cats = this.level.enemies.filter((e) => e.kind === 'cat').map((e) => new Cat(e, g));
-    this.dogs = this.level.enemies.filter((e) => e.kind === 'dog').map((e) => new Dog(e, g));
+    const rank = DIFFICULTIES.indexOf(this.diff.id);
+    const active = this.level.enemies.filter((e) => !e.minDifficulty || DIFFICULTIES.indexOf(e.minDifficulty) <= rank);
+    this.cats = active.filter((e) => e.kind === 'cat').map((e) => new Cat(e, g));
+    this.dogs = active.filter((e) => e.kind === 'dog').map((e) => new Dog(e, g));
   }
 
   private respawn(): void {

@@ -71,9 +71,11 @@ export class Cat {
 
     // --- Érzékelés: látás ---
     const d = this.canSee(w);
-    this.sees = d >= 0 && (w.visibility > w.diff.catVisThreshold || d < 70);
+    // Közelről "megérzi" (szag, mozgás) – kivéve, ha az egér mozdulatlanul lapul a sötétben.
+    const stillInShadow = Math.abs(p.vx) < 10 && w.visibility <= w.diff.catVisThreshold;
+    this.sees = d >= 0 && (w.visibility > w.diff.catVisThreshold || (d < 45 && !stillInShadow));
     if (this.sees) {
-      const gain = (d < 70 ? 3.5 : w.visibility * 2.6 * (1.3 - d / w.diff.catRange)) * w.diff.catDetect;
+      const gain = (d < 45 ? 3.5 : w.visibility * 2.6 * (1.3 - d / w.diff.catRange)) * w.diff.catDetect;
       this.suspicion = Math.min(1.2, this.suspicion + gain * dt);
       this.lastSeenX = p.cx;
       this.unseen = 0;
@@ -191,7 +193,8 @@ export class Cat {
     if (this.cx < lo) this.x = lo - this.w / 2;
     if (this.cx > hi) this.x = hi - this.w / 2;
 
-    if (!p.hidden && !p.dead && rectsOverlap({ x: this.x + 12, y: this.y + this.h - 40, w: this.w - 24, h: 40 }, p)) {
+    // Csak az üldöző macska kap el; a gyanútlan, járőröző macska átléphet a sötétben lapuló egéren.
+    if (this.state === 'chase' && !p.hidden && !p.dead && rectsOverlap({ x: this.x + 12, y: this.y + this.h - 40, w: this.w - 24, h: 40 }, p)) {
       w.kill('cat');
     }
   }

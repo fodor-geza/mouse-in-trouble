@@ -507,19 +507,21 @@ export function drawCat(ctx: Ctx, c: Cat, emissive = false): void {
   drawHind(ph, CAT.far, '#c39a74');
   drawFront(ph + Math.PI, CAT.far, '#c39a74');
 
-  // --- törzs (karcsú, enyhén lógó has)
+  // --- törzs nyakkal együtt, egyetlen körvonal (a fej takarja a nyak tetejét)
   const torso = () => {
     ctx.beginPath();
     ctx.moveTo(-28, -27 + o);
     ctx.bezierCurveTo(-30, -36 + o, -18, -38 + o, -6, -36.5 + o);
-    ctx.bezierCurveTo(6, -35 + o, 16, -36 + o, 22, -35 + o);
-    ctx.bezierCurveTo(26, -34 + o, 28, -30 + o, 27, -25 + o);
+    ctx.bezierCurveTo(4, -35.5 + o, 12, -36 + o, 17, -36 + o);
+    ctx.bezierCurveTo(21, -37 + o, hx - 9, hy - 3, hx - 5, hy - 4);
+    ctx.lineTo(hx + 1, hy + 6);
+    ctx.bezierCurveTo(hx - 1, hy + 11, 28, -28 + o, 27, -24 + o);
     ctx.bezierCurveTo(26, -20 + o, 21, -18 + o, 15, -18 + o);
     ctx.bezierCurveTo(4, -18 + o, -10, -16.5 + o, -18, -19 + o);
     ctx.bezierCurveTo(-25, -20 + o, -28, -23 + o, -28, -27 + o);
     ctx.closePath();
   };
-  const fur = ctx.createLinearGradient(0, -38 + o, 0, -16 + o);
+  const fur = ctx.createLinearGradient(0, Math.min(-38 + o, hy - 4), 0, -16 + o);
   fur.addColorStop(0, CAT.top);
   fur.addColorStop(0.5, CAT.mid);
   fur.addColorStop(0.85, CAT.low);
@@ -553,7 +555,7 @@ export function drawCat(ctx: Ctx, c: Cat, emissive = false): void {
   ctx.beginPath();
   ctx.arc(-19, -26 + o, 5.5, 0.6, Math.PI * 1.7);
   ctx.stroke();
-  furStrokes(ctx, -30, -38 + o, 58, 22, 2.2, Math.PI - 0.2, 'rgba(90,40,10,0.22)', 'rgba(255,225,180,0.2)');
+  furStrokes(ctx, -30, Math.min(-38 + o, hy - 6), hx + 4, 22 + Math.max(0, -38 + o - (hy - 6)), 2.2, Math.PI - 0.2, 'rgba(90,40,10,0.22)', 'rgba(255,225,180,0.2)');
   // mellkas előle krémszínű
   ctx.fillStyle = 'rgba(241,220,188,0.8)';
   ell(ctx, 25, -22 + o, 4.5, 6, -0.3);
@@ -566,10 +568,6 @@ export function drawCat(ctx: Ctx, c: Cat, emissive = false): void {
 
   drawHind(ph + Math.PI, CAT.mid, CAT.cream);
   drawFront(ph, CAT.mid, CAT.cream);
-
-  // --- nyak (a törzzsel azonos színátmenet, így varratmentes)
-  ctx.fillStyle = fur;
-  capsule(ctx, 20, -31 + o, 7, hx - 3, hy + 1, 7);
 
   // --- túloldali fül (a fej mögött)
   const ear = (b1x: number, b1y: number, tx: number, ty: number, b2x: number, b2y: number, col: string, inner: boolean) => {

@@ -1,5 +1,6 @@
 // Pályaleíró adatszerkezetek. A pályák JSON-ban vannak (src/data/levels),
 // így Androidon (assets/) változtatás nélkül újrahasznosíthatók.
+import type { DifficultyId } from './difficulty';
 import type { Rect, Vec } from './math';
 
 export type SolidKind = 'ground' | 'crate' | 'bin' | 'ledge' | 'bench' | 'pot' | 'fence' | 'trashcan';
@@ -52,6 +53,8 @@ export interface EnemyDef {
   maxX?: number;
   /** dog: lánc hossza */
   chain?: number;
+  /** Csak ettől a nehézségtől jelenik meg. */
+  minDifficulty?: DifficultyId;
 }
 
 export interface RoadDef { id: string; x: number; w: number; interval: number; speed: number; }
