@@ -191,12 +191,10 @@ export class Renderer {
     for (const pk of world.pickups) if (!pk.taken && visible(pk.x, pk.w)) drawCheese(ctx, pk.x + pk.w / 2, pk.y + pk.h / 2, t);
     drawMouse(ctx, world.player, t);
     for (const s of world.hidingSpots) if (visible(s.x, s.w)) drawHidingFront(ctx, s, t);
-    for (const c of world.cars) {
-      ctx.save();
-      ctx.globalAlpha = carFade(c.x, c.w, world);
-      drawCar(ctx, c);
-      ctx.restore();
-    }
+    this.withRoadClip(world, () => {
+      for (const c of world.cars) drawCar(ctx, c);
+    });
+    this.drawRoadPillars(world, g);
     ctx.restore();
 
     // --- fény és árnyék ---
@@ -214,12 +212,9 @@ export class Renderer {
       if (r.stopTimer > 0) this.drawCrossCountdown(world, r.def.id, r.def.x + r.def.w + 30, g, r.stopTimer, t);
     }
     this.drawHomeGlow(world, t);
-    for (const c of world.cars) {
-      ctx.save();
-      ctx.globalAlpha = carFade(c.x, c.w, world);
-      drawCar(ctx, c, true);
-      ctx.restore();
-    }
+    this.withRoadClip(world, () => {
+      for (const c of world.cars) drawCar(ctx, c, true);
+    });
     for (const c of world.cats) if (visible(c.x, c.w)) drawCat(ctx, c, true);
     for (const d of world.dogs) drawDog(ctx, d, g, true);
     drawMouse(ctx, world.player, t, true);
@@ -339,6 +334,48 @@ export class Renderer {
     ctx.arc(cx, gl.y + 16, gl.w / 2 - 4, Math.PI, 0);
     ctx.lineTo(gl.x + gl.w - 4, gl.y + gl.h);
     ctx.fill();
+  }
+
+  /** Az autók csak az úttest két oszlopa között látszanak (mögülük bukkannak elő). */
+  private withRoadClip(world: World, draw: () => void): void {
+    const ctx = this.ctx;
+    const r = world.roads[0];
+    ctx.save();
+    if (r) {
+      ctx.beginPath();
+      ctx.rect(r.def.x, 0, r.def.w, VIEW_H);
+      ctx.clip();
+    }
+    draw();
+    ctx.restore();
+  }
+
+  /** Oszlopok az úttest két végén: balra házsarok, jobbra a kert kerítésének kőoszlopa. */
+  private drawRoadPillars(world: World, g: number): void {
+    const ctx = this.ctx;
+    for (const r of world.roads) {
+      const pillars: [number, number, string, string][] = [
+        [r.def.x - 26, 230, '#5b3a31', '#6e463b'],
+        [r.def.x + r.def.w, 170, '#6b6660', '#7d7770'],
+      ];
+      for (const [x, h, dark, light] of pillars) {
+        const top = g - h;
+        ctx.fillStyle = dark;
+        ctx.fillRect(x, top, 26, h);
+        ctx.fillStyle = light;
+        ctx.fillRect(x + 3, top, 9, h);
+        ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+        ctx.lineWidth = 1;
+        for (let y = top + 14; y < g; y += 14) {
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + 26, y);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#3d3a37';
+        ctx.fillRect(x - 4, top - 8, 34, 9);
+      }
+    }
   }
 
   /** Hátralévő gyalogos-zöld: szám a lámpán és a gombnál, a vége előtt villog. */
@@ -542,15 +579,6 @@ export class Renderer {
     ctx.restore();
     this.toasts = this.toasts.filter((t) => t.t < t.life);
   }
-}
-
-function carFade(x: number, w: number, world: World): number {
-  const r = world.roads[0];
-  if (!r) return 1;
-  const left = r.def.x;
-  const right = r.def.x + r.def.w;
-  const a = Math.min(1, (x + w - left) / 120, (right - x) / 100 + 0.05);
-  return Math.max(0, a);
 }
 
 function tracePoly(ctx: Ctx, poly: Vec[]): void {

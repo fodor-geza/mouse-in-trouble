@@ -47,6 +47,9 @@ export interface Car {
   honked: boolean;
   /** Ennél az x-nél tűnik el (az út bal vége). */
   endX: number;
+  /** Az úttest két vége: csak ezen belül veszélyes (az oszlopok mögött nem). */
+  roadX: number;
+  roadEnd: number;
 }
 
 export type GameStatus = 'playing' | 'dying' | 'won' | 'gameOver';
@@ -530,7 +533,9 @@ export class World {
             color: CAR_COLORS[Math.floor(this.rand() * CAR_COLORS.length)],
             wheel: 0,
             honked: false,
-            endX: r.def.x - 30,
+            endX: r.def.x - 175,
+            roadX: r.def.x,
+            roadEnd: r.def.x + r.def.w,
             light: {
               id: 'car', kind: 'car', x, y: g - 30, radius: 380, dir: Math.PI, spread: 0.55,
               intensity: 0.9, color: '#fff3c8', on: true, flicker: false, power: 0.9,
@@ -552,7 +557,9 @@ export class World {
         c.honked = true;
         this.emit({ type: 'horn' });
       }
-      if (!p.hidden && !p.dead && rectsOverlap({ x: c.x + 8, y: c.y + 10, w: c.w - 16, h: c.h - 10 }, p)) {
+      const hx0 = Math.max(c.x + 8, c.roadX);
+      const hx1 = Math.min(c.x + c.w - 8, c.roadEnd);
+      if (hx1 > hx0 && !p.hidden && !p.dead && rectsOverlap({ x: hx0, y: c.y + 10, w: hx1 - hx0, h: c.h - 10 }, p)) {
         this.kill('car');
       }
     }

@@ -516,12 +516,16 @@ export function drawCat(ctx: Ctx, c: Cat, emissive = false): void {
     ctx.moveTo(-28, -27 + o);
     ctx.bezierCurveTo(-30, -36 + o, -18, -38 + o, -6, -36.5 + o);
     ctx.bezierCurveTo(4, -35.5 + o, 12, -36 + o, 17, -36 + o);
-    ctx.bezierCurveTo(21, -37 + o, hx - 9, hy - 3, hx - 5, hy - 4);
-    ctx.lineTo(hx + 1, hy + 6);
-    ctx.bezierCurveTo(hx - 1, hy + 11, 28, -28 + o, 27, -24 + o);
+    ctx.bezierCurveTo(23, -36 + o, 27.5, -31 + o, 27, -24 + o);
     ctx.bezierCurveTo(26, -20 + o, 21, -18 + o, 15, -18 + o);
     ctx.bezierCurveTo(4, -18 + o, -10, -16.5 + o, -18, -19 + o);
     ctx.bezierCurveTo(-25, -20 + o, -28, -23 + o, -28, -27 + o);
+    ctx.closePath();
+    // nyak: külön alpálya azonos körüljárással – a kitöltés egybeolvasztja, lehajtott fejnél sem lyukad ki
+    ctx.moveTo(14, -36 + o);
+    ctx.bezierCurveTo(21, -37.5 + o, hx - 9, hy - 3, hx - 5, hy - 4);
+    ctx.lineTo(hx + 1, hy + 6);
+    ctx.bezierCurveTo(hx - 1, hy + 10, 28, -27 + o, 25, -26 + o);
     ctx.closePath();
   };
   const fur = ctx.createLinearGradient(0, Math.min(-38 + o, hy - 4), 0, -16 + o);
@@ -564,10 +568,6 @@ export function drawCat(ctx: Ctx, c: Cat, emissive = false): void {
   ell(ctx, 25, -22 + o, 4.5, 6, -0.3);
   ctx.fill();
   ctx.restore();
-  ctx.strokeStyle = 'rgba(60,25,8,0.3)';
-  ctx.lineWidth = 0.6;
-  torso();
-  ctx.stroke();
 
   drawHind(ph + Math.PI, CAT.mid, CAT.cream);
   drawFront(ph, CAT.mid, CAT.cream);
@@ -937,19 +937,49 @@ function dogCollarBand(ctx: Ctx, x: number, y: number, rot: number): void {
 }
 
 function dogTail(ctx: Ctx, base: P, angleAt: (u: number) => number, len: number): void {
-  const pts = tailPoints(base, 10, len, angleAt);
-  for (let i = 0; i < pts.length - 1; i++) {
-    const u = i / (pts.length - 1);
-    const r = 4.6 - u * 1.6 + Math.sin(u * Math.PI) * 1.2;
-    ctx.fillStyle = u < 0.6 ? DOG.saddle : '#3a2a20';
-    capsule(ctx, pts[i].x, pts[i].y, r, pts[i + 1].x, pts[i + 1].y, r - 0.15);
+  const pts = tailPoints(base, 14, len, angleAt);
+  const n = pts.length;
+  const L: P[] = [];
+  const R: P[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 1)];
+    const b = pts[Math.min(n - 1, i + 1)];
+    const dl = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const nx = -(b.y - a.y) / dl;
+    const ny = (b.x - a.x) / dl;
+    const u = i / (n - 1);
+    const w = 3 * (1 - u) + 1.3 + Math.sin(u * Math.PI) * 1.9; // tövénél vastag, középen bozontos, hegyes vég
+    L.push({ x: pts[i].x + nx * w, y: pts[i].y + ny * w });
+    R.push({ x: pts[i].x - nx * w, y: pts[i].y - ny * w });
   }
-  // világosabb alsó szőr a farok alján
-  ctx.fillStyle = 'rgba(192,138,82,0.55)';
-  for (let i = 1; i < pts.length - 2; i++) {
-    ell(ctx, pts[i].x, pts[i].y + 2.2, 2.6, 1.4);
-    ctx.fill();
-  }
+  const tip = pts[n - 1];
+  const pre = pts[n - 2];
+  const path = () => {
+    ctx.beginPath();
+    ctx.moveTo(L[0].x, L[0].y);
+    for (let i = 1; i < n; i++) ctx.lineTo(L[i].x, L[i].y);
+    ctx.quadraticCurveTo(tip.x + (tip.x - pre.x) * 1.2, tip.y + (tip.y - pre.y) * 1.2, R[n - 1].x, R[n - 1].y);
+    for (let i = n - 2; i >= 0; i--) ctx.lineTo(R[i].x, R[i].y);
+    ctx.closePath();
+  };
+  ctx.fillStyle = '#33251c';
+  path();
+  ctx.fill();
+  // a farok alsó oldala világosabb (cser) szőr
+  const avg = (q: P[]) => q.reduce((s2, v) => s2 + v.y, 0) / q.length;
+  const under = avg(R) > avg(L) ? R : L;
+  ctx.save();
+  path();
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(196,146,92,0.75)';
+  ctx.lineWidth = 3;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(under[1].x, under[1].y);
+  for (let i = 2; i < n; i++) ctx.lineTo(under[i].x, under[i].y);
+  ctx.stroke();
+  ctx.restore();
+  furFringe(ctx, under.slice(2, n - 1), 2.6, 'rgba(60,42,30,0.85)', 0);
 }
 
 /** Rojtos szőrszél (nyaksörény, comb hátulja): rövid, lefelé lógó tincsek egy vonal mentén. */
@@ -1009,7 +1039,7 @@ function drawDogStanding(ctx: Ctx, d: Dog, emissive: boolean): void {
   const excited = d.state === 'chase' || d.state === 'bark' || d.state === 'investigate';
   dogTail(
     ctx,
-    { x: -37, y: -50 + o },
+    { x: -33, y: -51 + o },
     excited
       ? (u) => Math.PI + 0.1 + u * 0.35 + Math.sin(d.anim * 16) * 0.18
       : (u) => Math.PI - 1.15 + u * 0.75 + Math.sin(d.anim * 2) * 0.05,
@@ -1027,7 +1057,7 @@ function drawDogStanding(ctx: Ctx, d: Dog, emissive: boolean): void {
     const wrist = { x: foot.x - 1.5, y: foot.y - 8 };
     const elbow = ik(shoulder, wrist, 19, 20, true);
     ctx.fillStyle = col;
-    capsule(ctx, shoulder.x, shoulder.y, 7.5, elbow.x, elbow.y, 4.8);
+    capsule(ctx, shoulder.x, shoulder.y + 2, 6.2, elbow.x, elbow.y, 4.8);
     capsule(ctx, elbow.x, elbow.y, 4.4, wrist.x, wrist.y, 3);
     capsule(ctx, wrist.x, wrist.y, 3, foot.x + 1.2, foot.y - 2.6, 2.9);
     ctx.fillStyle = paw;
@@ -1047,7 +1077,7 @@ function drawDogStanding(ctx: Ctx, d: Dog, emissive: boolean): void {
     const foot = { x: -30 + g.x, y: g.y };
     const hock = ik(knee, { x: foot.x - 1, y: foot.y - 3 }, 14, 13, true);
     ctx.fillStyle = col;
-    capsule(ctx, hip.x, hip.y, 11, knee.x, knee.y, 6);
+    capsule(ctx, hip.x, hip.y + 4, 8.5, knee.x, knee.y, 6);
     capsule(ctx, knee.x, knee.y, 5, hock.x, hock.y, 3.4);
     capsule(ctx, hock.x, hock.y, 3.3, foot.x + 0.6, foot.y - 2.6, 2.9);
     ctx.fillStyle = paw;
@@ -1063,12 +1093,25 @@ function drawDogStanding(ctx: Ctx, d: Dog, emissive: boolean): void {
     ctx.moveTo(-37, -44 + o);
     ctx.bezierCurveTo(-39, -56 + o, -28, -60 + o, -14, -58 + o);
     ctx.bezierCurveTo(-2, -57 + o, 10, -59 + o, 17, -62 + o);
-    ctx.bezierCurveTo(23, -65 + o, hx - 14, hy - 1, hx - 7, hy - 6);
-    ctx.lineTo(hx + 1, hy + 8);
-    ctx.bezierCurveTo(hx - 4, hy + 18, 34, -48 + o, 33, -39 + o);
+    ctx.bezierCurveTo(26, -63 + o, 34, -50 + o, 33, -39 + o);
     ctx.bezierCurveTo(32, -29 + o - breath, 26, -26 + o - breath, 17, -27 + o - breath);
     ctx.bezierCurveTo(6, -28 + o, -4, -33 + o, -14, -34 + o);
     ctx.bezierCurveTo(-24, -35 + o, -36, -36 + o, -37, -44 + o);
+    ctx.closePath();
+    // nyak: külön alpálya azonos körüljárással (lehajtott fejnél sem lyukad ki)
+    ctx.moveTo(12, -60 + o);
+    ctx.bezierCurveTo(23, -65 + o, hx - 14, hy - 1, hx - 7, hy - 6);
+    ctx.lineTo(hx + 1, hy + 8);
+    ctx.bezierCurveTo(hx - 4, hy + 16, 34, -46 + o, 31, -42 + o);
+    ctx.closePath();
+  };
+  const saddle = () => {
+    ctx.beginPath();
+    ctx.moveTo(-40, -46 + o);
+    ctx.bezierCurveTo(-34, -62 + o, 4, -64 + o, 20, -66 + o);
+    ctx.bezierCurveTo(hx - 12, hy - 8, hx - 4, hy - 8, hx - 4, hy - 4);
+    ctx.bezierCurveTo(hx - 11, hy + 2, 22, -52 + o, 14, -47 + o);
+    ctx.bezierCurveTo(0, -43 + o, -18, -47 + o, -30, -41 + o);
     ctx.closePath();
   };
   const fg = ctx.createLinearGradient(0, Math.min(hy, -62 + o), 0, -26 + o);
@@ -1083,13 +1126,7 @@ function drawDogStanding(ctx: Ctx, d: Dog, emissive: boolean): void {
   ctx.clip();
   // sötét nyereg a háton és a nyak tetején
   ctx.fillStyle = DOG.saddle;
-  ctx.beginPath();
-  ctx.moveTo(-40, -46 + o);
-  ctx.bezierCurveTo(-34, -62 + o, 4, -64 + o, 20, -66 + o);
-  ctx.bezierCurveTo(hx - 12, hy - 8, hx - 4, hy - 8, hx - 4, hy - 4);
-  ctx.bezierCurveTo(hx - 11, hy + 2, 22, -52 + o, 14, -47 + o);
-  ctx.bezierCurveTo(0, -43 + o, -18, -47 + o, -30, -41 + o);
-  ctx.closePath();
+  saddle();
   ctx.fill();
   furStrokes(ctx, -40, Math.min(-62 + o, hy - 6), hx + 4, 40, 2.6, Math.PI - 0.15, 'rgba(40,25,15,0.3)', 'rgba(255,220,170,0.2)');
   // árnyékolás: sötétebb has, világos gerincvonal, izmok
@@ -1118,10 +1155,6 @@ function drawDogStanding(ctx: Ctx, d: Dog, emissive: boolean): void {
     ctx.stroke();
   }
   ctx.restore();
-  ctx.strokeStyle = 'rgba(30,18,10,0.4)';
-  ctx.lineWidth = 0.7;
-  torso();
-  ctx.stroke();
 
   // rojtos szőr: nyaksörény és a comb hátulja ("nadrág")
   const sway = moving ? Math.sin(ph) * 0.8 : 0;
@@ -1130,6 +1163,26 @@ function drawDogStanding(ctx: Ctx, d: Dog, emissive: boolean): void {
 
   hind(ph + Math.PI, DOG.tan, DOG.tanLight);
   front(ph, DOG.tan, DOG.tanLight);
+
+  // rögzített comb és lapocka: a lábak mozgó felső vége nem "csúszkál" a bunda alatt
+  const muscle = (cx: number, cy: number, rx: number, ry: number, rot: number) => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, rot, 0, TAU);
+    ctx.fillStyle = fg;
+    ctx.fill();
+    ctx.clip();
+    ctx.fillStyle = DOG.saddle;
+    saddle();
+    ctx.fill();
+    furStrokes(ctx, cx - rx, cy - ry, rx * 2, ry * 2, 2.2, Math.PI - 0.15, 'rgba(40,25,15,0.28)', 'rgba(255,220,170,0.18)', 45);
+    ctx.fillStyle = 'rgba(255,225,180,0.14)';
+    ell(ctx, cx - rx * 0.15, cy - ry * 0.3, rx * 0.6, ry * 0.5);
+    ctx.fill();
+    ctx.restore();
+  };
+  muscle(-26, -42 + o, 12.5, 11.5, 0.3);
+  muscle(22, -43 + o, 8.5, 10, -0.15);
 
   dogCollarBand(ctx, hx - 10, hy + 4, sniff ? -1.1 : -0.45);
   dogHead(ctx, hx, hy, bark ? 'bark' : pant ? 'pant' : 'awake', d.anim, blink);
