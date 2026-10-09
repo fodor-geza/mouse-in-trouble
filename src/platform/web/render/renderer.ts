@@ -46,8 +46,9 @@ export class Renderer {
     this.resize();
   }
 
-  resize(): void {
-    const s = Math.min(window.innerWidth / VIEW_W, window.innerHeight / VIEW_H);
+  /** @param reserveBottom alul szabadon hagyandó magasság (px), pl. érintős gombsáv */
+  resize(reserveBottom = 0): void {
+    const s = Math.min(window.innerWidth / VIEW_W, Math.max(1, window.innerHeight - reserveBottom) / VIEW_H);
     const cssW = Math.floor(VIEW_W * s);
     const cssH = Math.floor(VIEW_H * s);
     this.canvas.style.width = `${cssW}px`;

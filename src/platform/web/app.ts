@@ -44,6 +44,8 @@ export class App {
     this.levelIndex = Math.min(this.unlocked, Math.max(0, Number(webStorage.get('level') ?? 0) || 0));
 
     this.renderer = new Renderer(canvas);
+    // Érintőképernyőn a vezérlőgombok a játéktér alatti sávba kerülnek (lásd styles.css).
+    document.body.classList.toggle('touch-ui', this.isTouch);
     this.input = new WebInput(canvas, (x, y) => this.renderer.toLogical(x, y));
     this.input.bindTouchButtons(document.getElementById('touch')!);
     this.input.onToggleHints = () => this.toggleHints();
@@ -92,11 +94,18 @@ export class App {
     this.refreshUi();
     this.ui.show('menu');
 
-    window.addEventListener('resize', () => this.renderer.resize());
-    setupFullscreen(document.getElementById('fullscreenBtn')!, () => this.renderer.resize());
+    this.fit();
+    window.addEventListener('resize', () => this.fit());
+    setupFullscreen(document.getElementById('fullscreenBtn')!, () => this.fit());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.mode === 'playing') this.pause();
     });
+  }
+
+  /** Vászon méretezése; érintős módban a gombsáv magasságát kihagyjuk alul. */
+  private fit(): void {
+    const bar = this.isTouch ? document.getElementById('touch')!.offsetHeight : 0;
+    this.renderer.resize(bar);
   }
 
   start(): void {

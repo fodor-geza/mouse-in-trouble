@@ -167,4 +167,18 @@ h2 { margin: 4px 0 12px; color: var(--accent); }
 .touch button.small { width: 56px; height: 56px; font-size: 20px; }
 .touch button.active { background: rgba(247, 200, 67, 0.55); border-color: var(--accent); }
 
+/* Érintős mód: a gombok kisebbek, és a játéktér alatti sávban vannak, nem takarják a pályát.
+   A sáv menüben is helyet foglal (csak láthatatlan), így a vászon nem ugrál. */
+body.touch-ui { flex-direction: column; }
+body.touch-ui .touch {
+  position: static;
+  flex: none;
+  width: 100%;
+  padding: 6px max(14px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-bottom));
+}
+body.touch-ui .touch.hidden { display: flex !important; visibility: hidden; }
+body.touch-ui .touch-left, body.touch-ui .touch-right { gap: 10px; align-items: center; }
+body.touch-ui .touch button { width: 56px; height: 56px; font-size: 21px; }
+body.touch-ui .touch button.small { width: 46px; height: 46px; font-size: 17px; }
+
 .seg button:disabled { opacity: 0.35; cursor: not-allowed; }
