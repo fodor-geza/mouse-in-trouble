@@ -26,7 +26,7 @@ interface Fx {
   color: string;
 }
 
-const DARKNESS = 'rgba(4,6,20,0.86)';
+const DARKNESS_RGB = '4,6,20';
 
 export class Renderer {
   private ctx: Ctx;
@@ -37,6 +37,8 @@ export class Renderer {
   private bgKey = '';
   private polyCache = new Map<string, Vec[]>();
   private fx: Fx[] = [];
+  /** Az éjszakai sötétítés erőssége (0..1); mobilon világosabbra állítjuk, mert kis kijelzőn nehezen látszik. */
+  darkness = 0.74;
   private toasts: Toast[] = [];
   private shake = 0;
 
@@ -261,7 +263,7 @@ export class Renderer {
     d.setTransform(this.k, 0, 0, this.k, 0, 0);
     d.globalCompositeOperation = 'source-over';
     d.clearRect(0, 0, VIEW_W, VIEW_H);
-    d.fillStyle = DARKNESS;
+    d.fillStyle = `rgba(${DARKNESS_RGB},${this.darkness})`;
     d.fillRect(0, 0, VIEW_W, VIEW_H);
 
     d.globalCompositeOperation = 'destination-out';
