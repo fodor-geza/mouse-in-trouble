@@ -174,11 +174,11 @@ body.touch-ui .touch {
   position: static;
   flex: none;
   width: 100%;
-  padding: 6px max(14px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-bottom));
+  padding: 4px max(12px, env(safe-area-inset-left)) max(4px, env(safe-area-inset-bottom));
 }
 body.touch-ui .touch.hidden { display: flex !important; visibility: hidden; }
-body.touch-ui .touch-left, body.touch-ui .touch-right { gap: 10px; align-items: center; }
-body.touch-ui .touch button { width: 56px; height: 56px; font-size: 21px; }
-body.touch-ui .touch button.small { width: 46px; height: 46px; font-size: 17px; }
+body.touch-ui .touch-left, body.touch-ui .touch-right { gap: 8px; align-items: center; }
+body.touch-ui .touch button { width: 44px; height: 44px; font-size: 17px; border-width: 1.5px; }
+body.touch-ui .touch button.small { width: 38px; height: 38px; font-size: 14px; }
 
 .seg button:disabled { opacity: 0.35; cursor: not-allowed; }
