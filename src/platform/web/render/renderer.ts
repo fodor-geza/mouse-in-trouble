@@ -38,7 +38,7 @@ export class Renderer {
   private polyCache = new Map<string, Vec[]>();
   private fx: Fx[] = [];
   /** Az éjszakai sötétítés erőssége (0..1); mobilon világosabbra állítjuk, mert kis kijelzőn nehezen látszik. */
-  darkness = 0.74;
+  darkness = 0.70;
   private toasts: Toast[] = [];
   private shake = 0;
 

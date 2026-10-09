@@ -46,7 +46,7 @@ export class App {
     this.renderer = new Renderer(canvas);
     // Érintőképernyőn a vezérlőgombok a játéktér alatti sávba kerülnek (lásd styles.css).
     document.body.classList.toggle('touch-ui', this.isTouch);
-    if (this.isTouch) this.renderer.darkness = 0.64;
+    if (this.isTouch) this.renderer.darkness = 0.58;
     this.input = new WebInput(canvas, (x, y) => this.renderer.toLogical(x, y));
     this.input.bindTouchButtons(document.getElementById('touch')!);
     this.input.onToggleHints = () => this.toggleHints();
