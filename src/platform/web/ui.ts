@@ -79,6 +79,10 @@ export class Ui {
     document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
       el.textContent = this.i18n.t(el.dataset.i18n!);
     });
+    document.querySelectorAll<HTMLElement>('[data-i18n-label]').forEach((el) => {
+      el.title = this.i18n.t(el.dataset.i18nLabel!);
+      el.setAttribute('aria-label', el.title);
+    });
     document.querySelectorAll<HTMLElement>('[data-lang]').forEach((b) => b.classList.toggle('on', b.dataset.lang === this.i18n.lang));
     document.querySelectorAll<HTMLElement>('[data-diff]').forEach((b) => b.classList.toggle('on', b.dataset.diff === diff));
     $('soundBtn').textContent = this.i18n.t(soundOn ? 'menu.on' : 'menu.off');

@@ -133,6 +133,15 @@ h2 { margin: 4px 0 12px; color: var(--accent); }
   cursor: pointer;
 }
 
+/* Teljes képernyő gomb: a menük fölött is látszik, a szünet gombtól balra. */
+.fs-btn {
+  right: calc(max(10px, env(safe-area-inset-right)) + 54px);
+  z-index: 11;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
 .touch {
   position: fixed;
   left: 0;

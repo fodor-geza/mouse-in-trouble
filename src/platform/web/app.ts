@@ -5,6 +5,7 @@ import { emptyInput } from '../../core/input';
 import { World } from '../../core/world';
 import { DICTS, LEVELS } from '../../data';
 import { WebAudio } from './audio';
+import { setupFullscreen } from './fullscreen';
 import { WebInput } from './input';
 import { Renderer } from './render/renderer';
 import { webStorage } from './storage';
@@ -92,6 +93,7 @@ export class App {
     this.ui.show('menu');
 
     window.addEventListener('resize', () => this.renderer.resize());
+    setupFullscreen(document.getElementById('fullscreenBtn')!, () => this.renderer.resize());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.mode === 'playing') this.pause();
     });
