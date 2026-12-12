@@ -3,6 +3,8 @@
 Point & click + platform játék: egy kisegér próbál hazajutni éjszaka a veszélyes városon át.
 Macskák, egy láncos kutya és autók leselkednek rá. A fény elárulja, az árnyék elrejti.
 
+> Gyerekeknek szóló játék **demója**, nem kész játék.
+
 **▶ Játszható változat: https://fodor-geza.github.io/mouse-in-trouble/**
 
 Magyar és angol nyelven fut (menüből váltható, a választást megjegyzi).
